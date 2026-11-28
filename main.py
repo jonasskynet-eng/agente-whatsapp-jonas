@@ -488,7 +488,7 @@ def obter_recepcao_natural(pnome):
     ])
     corpo = (
         "Aqui é da equipe da *Central CinePro TV & Rádios* — estou aqui para te atender com calma no que você precisar:\n\n"
-        "1️⃣ *Canais Grátis, Teste de 2h e Ativação VIP* (*Camila*)\n"
+        "1️⃣ *TV e Rádios Grátis (200 canais + 40 rádios)*, *Teste de 2h* e *Ativação VIP* (*Camila*)\n"
         "2️⃣ *Suporte Técnico na TV, TV Box ou Celular* (*Lucas*)\n"
         "3️⃣ *Descontos, Ideias de Planos e Condições Especiais* (*Gerente Marcos*)\n"
         "4️⃣ *Falar com a Supervisão Humana*"
