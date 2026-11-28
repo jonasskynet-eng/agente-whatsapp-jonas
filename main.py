@@ -401,15 +401,80 @@ def registrar_comprovante_usado(chave_unica, telefone, valor):
         print(f"[ERRO REGISTRAR COMPROVANTE]: {e}")
 
 
+def _sanitizar_fala_publica(baloes):
+    """Garante zero exposição pessoal de nome e zero tom agressivo/expulsivo nas falas ao cliente."""
+    saida = []
+    for b in (baloes or []):
+        txt = str(b or "").strip()
+        if not txt:
+            continue
+        txt = re.sub(r"\bJonas\s+Tech\s+Solutions\b", "Central CinePro TV & Rádios", txt, flags=re.I)
+        txt = re.sub(r"\bJonas\s+Tech\b", "Central CinePro", txt, flags=re.I)
+        txt = re.sub(r"\bJonas\s+Mendon[cç]a\b", "nosso recebedor oficial", txt, flags=re.I)
+        txt = re.sub(r"\b(?:para\s+o|pro|do|com\s+o|ao)\s+Jonas\b", "à nossa supervisão", txt, flags=re.I)
+        txt = re.sub(r"\bo\s+Jonas\b", "nossa supervisão", txt, flags=re.I)
+        txt = re.sub(r"\bJonas\b", "nossa equipe", txt, flags=re.I)
+        saida.append(txt)
+    return saida
+
+
+def tratar_acolhimento_ou_guardrail(pnome, nome, telefone, mensagem, texto_sem_acento, modo_auditoria=False):
+    """Acolhe reclamações, desistências ou falas hostis com educação, sem nunca confrontar ou expulsar."""
+    gatilhos_conflito = [
+        "expuls", "banir", "tira ele", "tira ela", "some daqui", "vai embora", "cala a boca",
+        "robo burro", "bot burro", "nao quero mais", "cancelar", "porcaria", "lixo", "horrivel",
+        "pessimo", "enrolando", "golpe", "enganacao", "roubo", "idiota", "merda", "desisto"
+    ]
+    if not any(g in texto_sem_acento for g in gatilhos_conflito):
+        return None
+    virgula_nome = f", {pnome}" if pnome else ""
+    eh_tema_tecnico = any(t in texto_sem_acento for t in ["trav", "canal", "tv", "erro", "abre", "funciona", "pega", "tela", "som", "wifi", "internet"])
+    if not modo_auditoria:
+        disparar_alerta_cliente_quente(telefone, nome, f"ACOLHIMENTO PRIORITÁRIO: {(mensagem or '')[:90]}")
+        registrar_evento_email(
+            "COMERCIAL_MARCOS" if not eh_tema_tecnico else "SUPORTE_TECNICO",
+            nome, telefone, 0.0,
+            f"Cliente demonstrou insatisfação/urgência: {(mensagem or '')[:140]}",
+            "Atendimento acolhedor acionado sem conflito; responsável direto chamado."
+        )
+    notif = (
+        f"🛟 *ATENDIMENTO SENSÍVEL / ACOLHIMENTO PRIORITÁRIO:*\n"
+        f"👤 Cliente: {nome} ({telefone})\n"
+        f"💬 Mensagem: {(mensagem or '')[:160]}\n"
+        f"👉 A equipe respondeu com calma para resolver sem perder o relacionamento."
+    )
+    if eh_tema_tecnico:
+        return (
+            "SETOR_2_SUPORTE",
+            "Lucas",
+            [
+                f"Peço sinceras desculpas pelo transtorno que você passou até aqui{virgula_nome}.",
+                "Aqui é o *Lucas* do suporte técnico — não precisa se estressar, eu vou acompanhar seu caso com calma agora para ajustar sua conexão e fazer funcionar direitinho com você.",
+                "Me conta só em qual aparelho você está assistindo (Smart TV, celular ou TV Box) que eu já te passo o ajuste certo!"
+            ],
+            {"notificacao_jonas": notif}
+        )
+    return (
+        "SETOR_3_COMERCIAL",
+        "Marcos",
+        [
+            f"Sinto muito se algo aqui não saiu como você esperava{virgula_nome}, nunca é nossa intenção gerar qualquer desconforto.",
+            "Aqui é o *Marcos*, da gerência comercial — faço questão de conversar com calma e resolver da melhor forma possível para você, seja ajustando seu plano com uma condição especial ou encerrando sem dor de cabeça.",
+            "Já deixei nossa supervisão a par da sua mensagem também. Como você prefere que a gente resolva agora?"
+        ],
+        {"notificacao_jonas": notif}
+    )
+
+
 def montar_bloco_pix(pnome, valor_formatado):
-    """Monta 3 balões com a chave PIX separada e blindagem bancária sem termos proibidos."""
+    """Monta 3 balões com a chave PIX separada e linguagem natural discreta."""
     virgula_nome = f", {pnome}" if pnome else ""
     return [
-        f"Fechado{virgula_nome}! Fica {valor_formatado}. Vou te mandar a chave PIX separada aqui embaixo pra ficar fácil de você copiar:",
+        f"Combinado{virgula_nome}! Fica {valor_formatado}. Vou te mandar a chave PIX separadinha aqui embaixo para facilitar na hora de copiar:",
         f"{CHAVE_PIX_OFICIAL}",
         (
-            f"Quando você colar a chave no seu banco, vai aparecer exatamente o nome do nosso responsável, {TITULAR_CONTA} ({BANCO_RECEBEDOR}) — é esse nome mesmo que aparece pra você confirmar tranquilo e sem receio, viu? "
-            "Só deixa a descrição do PIX em branco por favor, sem escrever nada sobre o serviço. Assim que concluir me manda o comprovante por aqui!"
+            f"Quando você colar a chave no seu banco ({BANCO_RECEBEDOR}), o próprio aplicativo já mostra os dados oficiais do nosso recebedor cadastrado — pode confirmar com tranquilidade. "
+            "Só deixe a descrição do PIX em branco por favor, e assim que concluir me envie o comprovante por aqui!"
         )
     ]
 
@@ -419,14 +484,14 @@ def obter_recepcao_natural(pnome):
     virgula_nome = f", {pnome}" if pnome else ""
     abertura = random.choice([
         f"Oi{virgula_nome}! {saudacao}, tudo bem por aí? 😊",
-        f"Opa{virgula_nome}! {saudacao}, tudo joia?"
+        f"Olá{virgula_nome}! {saudacao}, seja bem-vindo(a)!"
     ])
     corpo = (
-        "Aqui é da equipe da *Central CinePro TV & Rádios*! Como posso te ajudar hoje?\n\n"
-        "1️⃣ *TV Gratuita (200 canais + 40 rádios)*, *Teste 2h* ou plano mensal (*Camila*)\n"
-        "2️⃣ *Suporte Técnico* para colocar na Smart TV, TV Box, Roku ou celular (*Lucas*)\n"
-        "3️⃣ *Promoções e Pacotes* de 2 meses, 3 meses ou 1 Ano com desconto (*Gerente Marcos*)\n"
-        "4️⃣ *Falar com o Jonas*"
+        "Aqui é da equipe da *Central CinePro TV & Rádios* — estou aqui para te atender com calma no que você precisar:\n\n"
+        "1️⃣ *Canais Grátis, Teste de 2h e Ativação VIP* (*Camila*)\n"
+        "2️⃣ *Suporte Técnico na TV, TV Box ou Celular* (*Lucas*)\n"
+        "3️⃣ *Descontos, Ideias de Planos e Condições Especiais* (*Gerente Marcos*)\n"
+        "4️⃣ *Falar com a Supervisão Humana*"
     )
     return [abertura, corpo]
 
@@ -452,8 +517,8 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
             "Leitura da tela realizada pelo Lucas e encaminhada para correção na bancada."
         )
         baloes = [
-            f"Boa{virgula_nome}, recebi a foto da sua tela aqui e já li os detalhes do aviso!",
-            "Já organizei o diagnóstico aqui na bancada e passei no celular do Jonas pra gente te dar a correção certeira por aqui mesmo em instantes!"
+            f"Obrigado por enviar a foto{virgula_nome}! Já li aqui os detalhes da sua tela.",
+            "Já organizei o diagnóstico técnico e registrei prioridade na nossa bancada para te passar a orientação certeira por aqui em instantes!"
         ]
         return baloes, notificacao
 
@@ -593,10 +658,10 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
         diag = obter_diagnostico_conexao_rapido()
         aviso_central = (
             f"📡 *Status da nossa Central ao vivo:* nossos servidores estão *100% online* agora "
-            f"(banco `{diag.get('mongo_ms', 0)} ms` | streams `{diag.get('stream_ms', 0)} ms`) — ou seja, nossa ponta está estável.\n"
-            f"Você também pode conferir nossa latência em tempo real em: https://agente-whatsapp-jonas.onrender.com/auditor"
+            f"(banco `{diag.get('mongo_ms', 0)} ms` | streams `{diag.get('stream_ms', 0)} ms`) — vamos olhar juntos o seu aparelho para garantir que aí fique liso também.\n"
+            f"Você também pode acompanhar a velocidade em tempo real em: https://agente-whatsapp-jonas.onrender.com/auditor"
             if diag.get("status_geral") == "ONLINE"
-            else f"⚠️ *Status do Auditor ao vivo:* detectamos uma oscilação momentânea na nossa rota (`{diag.get('resumo', 'verificando')}`). Já acionei nossa auditoria técnica pra estabilizar!"
+            else f"⚠️ *Status do Auditor ao vivo:* percebemos uma oscilação momentânea na nossa rota (`{diag.get('resumo', 'verificando')}`). Nossa equipe técnica já foi acionada para estabilizar!"
         )
         notificacao = f"🛠️ *CHAMADO DE TV / SINAL (LUCAS):*\n👤 {nome} ({telefone})\n💬 Relato: {(mensagem or '')[:160]}\n🌐 Central: {diag.get('status_geral')} ({diag.get('mongo_ms')}ms)"
         if not modo_auditoria:
@@ -629,17 +694,16 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
             )
         if diag.get("status_geral") == "ONLINE":
             cabecalho = (
-                f"Acabei de checar nossa Central no Quadro de Conexão{virgula_nome}: nossos servidores estão *100% online e rápidos* "
+                f"Olhei agora o nosso painel ao vivo{virgula_nome} e os servidores da central estão online e rápidos "
                 f"(banco `{diag.get('mongo_ms', 0)} ms` | streams `{diag.get('stream_ms', 0)} ms`)!"
             )
             passo = (
-                "Como a nossa parte já está online liso, o engasgo aí costuma ser oscilação do Wi-Fi 2.4G ou rota da operadora. "
-                "Tenta mudar para a rede *5G* (ou cabo de rede), tirar o roteador da tomada por *30 segundos* e acompanhar o medidor da sua internet no nosso quadro:\n"
+                "Agora vamos ajustar juntos a sua conexão aí para parar de engasgar: tente usar a rede *5G* (ou cabo de rede), reiniciar o roteador por *30 segundos* e medir sua conexão por aqui:\n"
                 "https://agente-whatsapp-jonas.onrender.com/auditor"
             )
         else:
-            cabecalho = f"Valeu por avisar{virgula_nome}! Nosso Auditor técnico já marcou oscilação aqui na nossa ponta (`{diag.get('resumo', 'rota')}`)."
-            passo = "Já disparamos o alerta automático para o Jonas estabilizar a rota. Enquanto isso, tente alternar para outro canal vizinho."
+            cabecalho = f"Muito obrigado por avisar{virgula_nome}! Nosso Auditor técnico já detectou uma oscilação aqui na rota (`{diag.get('resumo', 'rota')}`)."
+            passo = "Já acionamos nossa equipe técnica para estabilizar imediatamente. Enquanto isso, tente alternar para um canal vizinho."
         baloes = [
             cabecalho,
             passo,
@@ -678,55 +742,55 @@ def gerar_resposta_fallback_inteligente(setor, pnome, mensagem_usuario):
         if setor == "SETOR_3_COMERCIAL":
             return [
                 f"Roda sim{virgula_nome}! Funciona direto pelo navegador no celular, computador, TV Box ou Smart TV (e na Roku espelhando pelo celular).",
-                "Quer aproveitar qual pacote promocional do gerente hoje: *2 meses (R$ 50)*, *3 meses (R$ 70)* ou *1 Ano (R$ 240)*?"
+                "Se quiser escolher um plano com desconto agora (válido para TV e App de Rádios PRO), temos *2 meses (R$ 50)*, *3 meses (R$ 70)*, *4 meses (R$ 90)* ou *1 Ano (R$ 220 — com condição especial à vista até R$ 200)*. Qual combina mais com você?"
             ]
         return [
-            f"Funciona direto pelo navegador{virgula_nome}! 📺",
-            "Você abre nossos *200 canais abertos e 40 rádios gratuitos* no celular, computador ou Smart TV — e também pode fazer o *Teste grátis de 2 horas* do pacote completo com 800 canais!",
+            f"Funciona de forma bem leve direto pelo navegador{virgula_nome}! 📺",
+            "Você já pode abrir nossos *200 canais abertos e 40 rádios gratuitos* no celular, computador ou Smart TV — e se quiser conhecer os *1.602 canais do pacote VIP*, posso liberar seu *Teste grátis de 2 horas* agora mesmo!",
             f"Link direto: {LINK_PLAYER_IPTV}"
         ]
 
     # Dúvidas sobre Internet / Modo Offline
     if any(k in texto_limpo for k in ["sem internet", "caiu a net", "offline", "precisa de net"]):
         return [
-            f"Precisa de internet normal (Wi-Fi ou 4G/5G){virgula_nome}!",
-            "Nossos canais e rádios são super leves para rodar mesmo em conexões simples sem travar. Se quiser testar agora, é só pedir o *teste de 2 horas*!"
+            f"Precisa de uma conexão normal de internet (Wi-Fi ou 4G/5G){virgula_nome}!",
+            "Os canais e rádios rodam bem leves mesmo em internet simples. Quer que eu libere um *teste grátis de 2 horas* pra você experimentar sem compromisso?"
         ]
 
     # Cumprimentos e confirmações informais mantêm o foco do atendente atual
-    if any(k in texto_limpo for k in ["salve", "tranquilo", "beleza", "e ai", "fala ai", "opa tudo bem", "opa", "blz", "ok", "certo", "entendi"]):
+    if any(k in texto_limpo for k in ["salve", "tranquilo", "beleza", "e ai", "fala ai", "opa tudo bem", "opa", "blz", "ok", "certo", "entendi", "obrigado", "valeu"]):
         if setor == "SETOR_1_CINEPRO":
             return [
-                f"Show{virgula_nome}! 😊 Aqui é a Camila. O link gratuito com os 200 canais abertos + 40 rádios já está liberado aqui:",
-                f"{LINK_PLAYER_IPTV}\n\nSe quiser liberar um *Teste grátis de 2 horas* do pacote VIP completo (+1.402 canais extras — 1.602 ao todo) ou saber dos planos, é só pedir!"
+                f"Com certeza{virgula_nome}! 😊 Aqui é a Camila. Nosso link com os 200 canais abertos + 40 rádios já fica livre aqui:",
+                f"{LINK_PLAYER_IPTV}\n\nSe quiser experimentar os *1.602 canais do pacote VIP completo* num *Teste grátis de 2 horas*, ou conversar com o *Gerente Marcos* sobre planos e descontos, é só me chamar!"
             ]
         elif setor == "SETOR_3_COMERCIAL":
             return [
-                f"Show{virgula_nome}! Aqui é o Marcos, gerente comercial. Tô por aqui pra fechar a melhor condição pra você:",
-                "Temos *2 meses por R$ 50*, *3 meses por R$ 70*, *4 meses por R$ 90* ou *1 Ano por R$ 220* (ou *R$ 200 no PIX à vista*). Qual desses você quer garantir hoje?"
+                f"Perfeito{virgula_nome}! Aqui é o *Marcos*, da gerência comercial.",
+                "Posso montar a melhor condição pra você — desde o *1º mês promocional (R$ 25)* ou *2 Telas (R$ 45)* até pacotes de *4 meses (R$ 90)* ou *1 Ano por R$ 220* (com desconto até *R$ 200* no PIX à vista). O que faz mais sentido pra você hoje?"
             ]
         return [
-            f"Opa{virgula_nome}, tudo tranquilo por aqui e com você? 😊",
-            "Posso abrir nossos *200 canais e 40 rádios gratuitos*, liberar um *Teste 2h do pacote VIP (1.602 canais)* ou te passar para o *Gerente Marcos* negociar um pacote de 2 meses, 3 meses ou 1 Ano!"
+            f"Tudo ótimo por aqui{virgula_nome}! 😊 Fico feliz em ajudar.",
+            "Posso abrir os *200 canais e 40 rádios gratuitos*, liberar seu *Teste 2h do pacote VIP (1.602 canais)*, chamar o *Lucas* se precisar configurar na TV ou chamar o *Gerente Marcos* para ver planos e descontos!"
         ]
 
     # Fallback contextual por setor
     if setor == "SETOR_1_CINEPRO":
         return [
             f"Entendi perfeitamente{virgula_nome}! 😊 Aqui é a Camila.",
-            "Temos *200 canais gratuitos + 40 rádios ao vivo* direto no link, *Teste grátis de 2 horas* e o pacote VIP completo com *1.602 canais auditados* (R$ 30/mês).",
-            f"Acesse grátis por aqui: {LINK_PLAYER_IPTV}\nSe quiser desconto em pacotes de 2 meses, 3 meses ou 1 Ano, eu chamo meu gerente Marcos na hora!"
+            "Se quiser começar sem custo, temos *200 canais + 40 rádios gratuitos* e também o *Teste grátis de 2 horas* com todos os *1.602 canais* do pacote VIP (mensal de tabela *R$ 30*).",
+            f"Acesse aqui: {LINK_PLAYER_IPTV}\nSe precisar ajustar sua TV chamo o *Lucas*, e se quiser descontos ou ideias de planos chamo o *Gerente Marcos* na hora!"
         ]
     elif setor == "SETOR_2_SUPORTE":
         return [
-            f"Compreendi o seu relato{virgula_nome}. Sou o Lucas do suporte técnico especializado.",
-            "Para eu te orientar com precisão: o problema está acontecendo na conexão de rede (Wi-Fi), em algum canal aberto ou no navegador da sua Smart TV / TV Box / celular?"
+            f"Entendi{virgula_nome}, estou aqui para resolver com você — sou o *Lucas*, do suporte técnico.",
+            "Me diz rapidinho: você precisa de ajuda para abrir na Smart TV/TV Box/celular ou algum canal está falhando por aí?"
         ]
     elif setor == "SETOR_3_COMERCIAL":
         return [
-            f"Perfeito{virgula_nome}! Sou o Marcos, gerente comercial da Central CinePro TV & Rádios.",
-            "Consigo liberar pra você promoções reais nos pacotes de *2 meses (R$ 50)*, *3 meses (R$ 70)*, *4 meses (R$ 90)*, *6 meses (R$ 130)*, *8 meses (R$ 160)* e *1 Ano (R$ 220 — sai a R$ 18,33/mês)*, todos com os *1.602 canais + 40 rádios*.",
-            "Qual desses planos você quer fechar ou negociar agora?"
+            f"Perfeito{virgula_nome}! Aqui é o *Marcos*, gerente comercial da Central CinePro TV & Rádios.",
+            "Consigo trabalhar descontos reais nos pacotes de *2 meses (R$ 50)*, *3 meses (R$ 70)*, *4 meses (R$ 90)*, *6 meses (R$ 130)*, *8 meses (R$ 160)* e *1 Ano (R$ 220 — sai a R$ 18,33/mês)*, além do *Plano Família 2 Telas (R$ 45)* — todos com *1.602 canais + 40 rádios*.",
+            "Me conta o que você procura hoje (casa, comércio ou mais telas) que eu monto a melhor ideia de plano e já registro tudo aqui!"
         ]
 
     return obter_recepcao_natural(pnome)
@@ -1034,24 +1098,62 @@ PLANOS_IPTV = {
 
 
 def negociar_gerente_marcos(pnome, nome, telefone, mensagem, texto_sem_acento, lead, apresentou_como_escalacao=False, modo_auditoria=False):
-    """Conduz negociações e descontos de 2, 3, 4, 6, 8 e 12 meses (TV e App Rádio) como Gerente Marcos."""
+    """Conduz negociações humanizadas, ideias de planos e descontos (TV e App Rádio) deixando a supervisão a par."""
     virgula_nome = f", {pnome}" if pnome else ""
     dados_extras = {}
     plano_salvo = str((lead or {}).get("plano_comercial") or "30")
     if plano_salvo not in PLANOS_IPTV:
         plano_salvo = "30"
 
+    def _registrar_parecer_marcos(resumo_neg, valor_ref=0.0):
+        if modo_auditoria:
+            return
+        disparar_alerta_cliente_quente(telefone, nome, f"GERENTE MARCOS: {resumo_neg[:90]}", valor_ref or None)
+        registrar_evento_email(
+            "COMERCIAL_MARCOS",
+            nome,
+            telefone,
+            float(valor_ref or 0.0),
+            resumo_neg[:180],
+            f"Marcos conduziu negociação ({resumo_neg[:120]}) com mensagem: {(mensagem or '')[:80]}"
+        )
+        dados_extras["notificacao_jonas"] = (
+            f"🤝 *PARECER DO GERENTE MARCOS (ACOMPANHAMENTO):*\n"
+            f"👤 Cliente: {nome} ({telefone})\n"
+            f"💬 Pedido: {(mensagem or '')[:140]}\n"
+            f"📋 Conduta/Plano: {resumo_neg}"
+        )
+
     if any(p in texto_sem_acento for p in ["cartao", "credito", "debito", "parcel", "vezes", "boleto"]):
-        if not modo_auditoria:
-            disparar_alerta_cliente_quente(telefone, nome, f"GERENTE MARCOS: CLIENTE PEDIU CARTAO/PARCELAMENTO ({texto_sem_acento[:80]})")
-            dados_extras["notificacao_jonas"] = (
-                f"💳 *PEDIDO DE LINK CARTÃO/PARCELADO (GERENTE MARCOS):*\n"
-                f"👤 Cliente: {nome} ({telefone})\n"
-                f"💬 Mensagem: {(mensagem or '')[:140]}"
-            )
+        _registrar_parecer_marcos("Cliente solicitou pagamento no cartão/parcelado (pacote 4 a 12 meses).", 0.0)
         baloes = [
-            f"Com certeza{virgula_nome}! Além do PIX com ativação na hora pela Camila, também liberamos link de cartão pelo Mercado Pago (ideal pro de 4, 6, 8 ou 12 meses).",
-            "Já avisei o Jonas aqui agora mesmo pra te enviar o link certinho!"
+            f"Com certeza{virgula_nome}! Além do PIX com ativação na hora pela Camila, também conseguimos gerar link de pagamento no cartão pelo Mercado Pago (muito usado nos pacotes de 4, 6, 8 ou 12 meses).",
+            "Já deixei nossa supervisão financeira a par agora mesmo para preparar e enviar o link certinho pra você por aqui!"
+        ]
+        return baloes, dados_extras
+
+    pediu_algo_a_mais = any(p in texto_sem_acento for p in [
+        "algo a mais", "ideia", "ideias", "sugestao", "sugere", "indica", "recomenda",
+        "qual melhor", "melhor plano", "comercio", "loja", "barbearia", "salao",
+        "mercado", "clinica", "combo", "condicao especial", "mais vantagens",
+        "fora da tabela", "revenda", "personalizado"
+    ])
+    if pediu_algo_a_mais and not any(p in texto_sem_acento for p in ["pix", "chave", "manda a chave"]):
+        _registrar_parecer_marcos("Pediu ideias, condição especial ou algo a mais fora do básico.", 0.0)
+        intro_ideia = (
+            f"A Camila me chamou aqui{virgula_nome}! Sou o *Marcos, gerente comercial*."
+            if apresentou_como_escalacao
+            else f"Com muito prazer{virgula_nome}! Aqui é o *Marcos, gerente comercial* — adoro montar a opção certa pro bolso e pro uso de cada pessoa."
+        )
+        baloes = [
+            intro_ideia,
+            (
+                "Separei *3 ideias práticas* que funcionam muito bem aqui na Central (*1.602 canais na TV + 40 rádios ao vivo*):\n\n"
+                "1️⃣ *Para começar leve:* 1º mês promocional por *R$ 25,00* ou *2 meses por R$ 45,00* (desconto de gerente).\n"
+                "2️⃣ *Para Casa & Família:* *2 Telas simultâneas no mês por R$ 45,00* ou o *Pacote de 4 Meses por R$ 90,00* (posso arredondar para *R$ 85,00* — praticamente 1 mês grátis!).\n"
+                "3️⃣ *Para Comércio (Rádio PRO / Loja) ou Economia Máxima:* *6 Meses por R$ 120,00*, *8 Meses por R$ 150,00* ou o *Anual de 12 Meses por R$ 200,00* no PIX à vista (sai a *R$ 16,67/mês* — R$ 160 de economia!)."
+            ),
+            "Qual dessas ideias faz mais sentido pra você hoje? Se precisar de uma condição ainda mais sob medida (como mais telas ou comércio), me fala quantos aparelhos você usa que já ajusto e deixo nossa supervisão a par!"
         ]
         return baloes, dados_extras
 
@@ -1095,55 +1197,61 @@ def negociar_gerente_marcos(pnome, nome, telefone, mensagem, texto_sem_acento, l
         dados_extras["valor_negociado"] = valor_num
         dados_extras["dias_negociados"] = dias_neg
         dados_extras["negociado_por"] = "Marcos"
-        if not modo_auditoria:
-            disparar_alerta_cliente_quente(telefone, nome, f"GERENTE MARCOS GEROU PIX {valor_str}", valor_num)
+        _registrar_parecer_marcos(f"Gerou PIX {valor_str} ({dias_neg} dias liberados após print).", valor_num)
         baloes_pix = montar_bloco_pix(pnome, valor_str)
-        baloes_pix.append(f"Assim que pagar, manda o print/comprovante aqui mesmo que a *Camila* já confere os *R$ {valor_num:.2f}* combinados e valida a ativação da sua lista VIP ({dias_neg} dias)!")
+        baloes_pix.append(f"Assim que concluir, envie a foto/print do comprovante aqui mesmo que a *Camila* já confere os *R$ {valor_num:.2f}* combinados e libera sua Lista VIP (*{dias_neg} dias*) na hora!")
         return baloes_pix, dados_extras
 
     if eh_choro_desconto:
         if any(k in texto_sem_acento for k in ["1 ano", "anual", "12 meses", "um ano", "220"]) or plano_salvo == "220":
             dados_extras.update({"plano_comercial": "200", "valor_negociado": 200.0, "dias_negociados": 365, "negociado_por": "Marcos"})
+            _registrar_parecer_marcos("Liberou desconto Anual 12m para R$ 200,00 à vista (economia R$ 160).", 200.0)
             baloes = [
-                f"Aqui é o *Marcos, gerente comercial*! No pacote de *12 Meses (1 Ano)* — que vale tanto pra TV quanto pro Aplicativo de Rádios PRO — vou liberar minha condição final pra você{virgula_nome}:",
-                "No avulso (`12 x R$ 30`) daria *R$ 360,00*. De *R$ 220,00*, fecho com você no PIX à vista por *R$ 200,00 o ano inteiro* — são *R$ 160,00 de desconto* (*R$ 16,67 por mês*!).",
-                "Posso gerar a chave PIX de *R$ 200,00* pra Camila conferir seu comprovante e ativar a lista VIP completa?"
+                f"Aqui é o *Marcos, gerente comercial*! No pacote de *12 Meses (1 Ano)* — válido tanto pra TV quanto pro Aplicativo de Rádios PRO — vou fazer minha condição especial pra você{virgula_nome}:",
+                "No avulso (`12 x R$ 30`) daria *R$ 360,00*. De *R$ 220,00*, fecho com você no PIX à vista por *R$ 200,00 o ano inteiro* — são *R$ 160,00 de economia* (apenas *R$ 16,67/mês*!).",
+                "Posso enviar a chave PIX de *R$ 200,00* pra Camila conferir seu comprovante e liberar os 1.602 canais?"
             ]
         elif any(k in texto_sem_acento for k in ["8 meses", "oito meses", "160"]) or plano_salvo == "160":
             dados_extras.update({"plano_comercial": "150", "valor_negociado": 150.0, "dias_negociados": 240, "negociado_por": "Marcos"})
+            _registrar_parecer_marcos("Liberou desconto 8m de R$ 160 para R$ 150,00.", 150.0)
             baloes = [
                 f"Fecho com você{virgula_nome}! No pacote de *8 Meses* (que no mensal daria R$ 240 e já está R$ 160), consigo baixar na alçada de gerente para *R$ 150,00* — são *R$ 90,00 de economia*!",
                 "Quer a chave PIX de *R$ 150,00* agora pra Camila validar e liberar os 8 meses?"
             ]
         elif any(k in texto_sem_acento for k in ["6 meses", "semestral", "130"]) or plano_salvo == "130":
             dados_extras.update({"plano_comercial": "120", "valor_negociado": 120.0, "dias_negociados": 180, "negociado_por": "Marcos"})
+            _registrar_parecer_marcos("Liberou desconto 6m de R$ 130 para R$ 120,00.", 120.0)
             baloes = [
-                f"Combinado{virgula_nome}! Nos *6 Meses* (que daria R$ 180 no avulso e está R$ 130), libero desconto de gerente para *R$ 120,00* (apenas *R$ 20,00/mês*, *2 meses grátis*)!",
+                f"Combinado{virgula_nome}! Nos *6 Meses* (que daria R$ 180 no avulso e está R$ 130), libero desconto de gerente para *R$ 120,00* (sai a *R$ 20,00/mês* — praticamente *2 meses grátis*)!",
                 "Mando a chave PIX de *R$ 120,00* agora?"
             ]
         elif any(k in texto_sem_acento for k in ["4 meses", "quatro meses", "quadrimestral", "90"]) or plano_salvo == "90":
             dados_extras.update({"plano_comercial": "85", "valor_negociado": 85.0, "dias_negociados": 120, "negociado_por": "Marcos"})
+            _registrar_parecer_marcos("Liberou desconto 4m de R$ 90 para R$ 85,00.", 85.0)
             baloes = [
                 f"Bora fechar{virgula_nome}! Nos *4 Meses* (que já tem 1 mês grátis por R$ 90), arredondo no desconto de gerente para *R$ 85,00* (economia de R$ 35,00)!",
                 "Mando o PIX de *R$ 85,00* agora pra Camila conferir e liberar?"
             ]
         elif any(k in texto_sem_acento for k in ["3 meses", "trimestral", "70"]) or plano_salvo == "70":
             dados_extras.update({"plano_comercial": "65", "valor_negociado": 65.0, "dias_negociados": 90, "negociado_por": "Marcos"})
+            _registrar_parecer_marcos("Liberou desconto 3m de R$ 70 para R$ 65,00.", 65.0)
             baloes = [
                 f"Tranquilo{virgula_nome}, aqui é o *gerente Marcos*! No pacote de *3 Meses* que daria R$ 90 e já está R$ 70, consigo fechar por *R$ 65,00* (economia de R$ 25,00)!",
                 "Mando a chave PIX de *R$ 65,00* agora?"
             ]
         elif any(k in texto_sem_acento for k in ["2 meses", "bimestral", "50"]) or plano_salvo == "50":
             dados_extras.update({"plano_comercial": "45", "valor_negociado": 45.0, "dias_negociados": 60, "negociado_por": "Marcos"})
+            _registrar_parecer_marcos("Liberou desconto 2m de R$ 50 para R$ 45,00.", 45.0)
             baloes = [
                 f"Aqui é o *Marcos, gerente*! Nos *2 Meses*, além dos R$ 50, consigo fechar com você hoje por *R$ 45,00* (ou pular direto pros *3 meses por R$ 65,00*!).",
                 "Qual você prefere fechar no PIX agora: *2 meses por R$ 45* ou *3 meses por R$ 65*?"
             ]
         else:
             dados_extras.update({"plano_comercial": "25", "valor_negociado": 25.0, "dias_negociados": 30, "negociado_por": "Marcos"})
+            _registrar_parecer_marcos("Ofereceu 1º mês promocional R$ 25 + escada completa 2m a 12m.", 25.0)
             baloes = [
-                f"Pode deixar comigo{virgula_nome}! Aqui é o *Marcos, gerente comercial*. Para você entrar hoje na TV ou no App de Rádio PRO, consigo liberar o *1º mês promocional por R$ 25,00*!",
-                "E nos pacotes maiores a economia cresce muito mais: *2m = R$ 50* | *3m = R$ 70* | *4m = R$ 90* | *6m = R$ 130* | *8m = R$ 160* | *12m = R$ 220*. Qual você quer garantir?"
+                f"Pode deixar comigo{virgula_nome}! Aqui é o *Marcos, gerente comercial*. Para você entrar hoje na TV ou no App de Rádio PRO pagando menos, consigo liberar o *1º mês promocional por R$ 25,00*!",
+                "E se quiser economizar ainda mais, temos *2m = R$ 50 (até R$ 45)* | *3m = R$ 70* | *4m = R$ 90* | *6m = R$ 130* | *8m = R$ 160* | *12m = R$ 220 (até R$ 200)*. Qual encaixa melhor?"
             ]
         return baloes, dados_extras
 
@@ -1357,12 +1465,12 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
             "SETOR_1_CINEPRO": "Camila",
             "SETOR_2_SUPORTE": "Lucas",
             "SETOR_3_COMERCIAL": "Marcos",
-            "SETOR_4_JONAS_HUMANO": "Equipe do Jonas",
+            "SETOR_4_JONAS_HUMANO": "Supervisão Humana",
         }
         return (
             setor_atual,
-            mapa_atendente_audio.get(setor_atual, "Atendimento Jonas Tech"),
-            [f"Oi{virgula_nome}! Tô aqui na bancada agora com barulho e não consigo ouvir áudio, consegue me mandar por escrito rapidinho por favor? 😊"],
+            mapa_atendente_audio.get(setor_atual, "Central CinePro"),
+            [f"Oi{virgula_nome}! Agora estou em atendimento com movimento por aqui e não consigo ouvir áudio — você pode mandar por escrito rapidinho por favor? 😊"],
             dados_extras
         )
 
@@ -1380,7 +1488,7 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
         return (
             setor_atual,
             "Camila",
-            [f"Show{virgula_nome}! Aqui é a *Camila*. Pode mandar a foto ou PDF do comprovante aqui que já confiro o valor combinado (*R$ {float(valor_esp):.2f}*) em nome de {TITULAR_CONTA} e libero sua Lista VIP na hora 😊"],
+            [f"Ótimo{virgula_nome}! Aqui é a *Camila*. Pode mandar a foto ou PDF do comprovante por aqui que eu já confiro o valor combinado (*R$ {float(valor_esp):.2f}*) e libero sua Lista VIP na hora 😊"],
             dados_extras
         )
 
@@ -1389,17 +1497,17 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
         valor_esperado = float((lead or {}).get("valor_negociado") or plano_salvo_com or 30.0)
         analise = analisar_comprovante_pix(texto_comprovante, texto, setor_atual, plano_salvo_com)
         if analise["ja_usado"]:
-            registrar_auditoria_agente("Camila", "COMPROVANTE_REPETIDO", mensagem, 0.0, False, "Comprovante repetido bloqueado pela Camila.")
+            registrar_auditoria_agente("Camila", "COMPROVANTE_REPETIDO", mensagem, 0.0, False, "Comprovante repetido tratado com cordialidade pela Camila.")
             dados_extras["notificacao_jonas"] = (
-                f"⚠️ *ALERTA DE COMPROVANTE REPETIDO (CAMILA):*\n"
-                f"👤 {nome} ({telefone}) enviou um comprovante já utilizado antes."
+                f"⚠️ *COMPROVANTE JÁ UTILIZADO ANTES (CAMILA):*\n"
+                f"👤 {nome} ({telefone}) enviou um comprovante repetido."
             )
             return (
                 setor_atual,
                 "Camila",
                 [
-                    f"Opa{virgula_nome}, aqui é a Camila! Esse comprovante já apareceu validado por aqui antes 🤔",
-                    "Se você acabou de fazer um pagamento novo, manda a foto ou PDF certinho da transferência de hoje que já confiro e ativo na hora!"
+                    f"Oi{virgula_nome}, aqui é a Camila! Olhei aqui e esse comprovante já apareceu validado em um atendimento anterior.",
+                    "Se você acabou de fazer um novo PIX hoje, manda a foto ou PDF atualizado dessa transferência que eu confiro e ativo na hora pra você! 😊"
                 ],
                 dados_extras
             )
@@ -1431,13 +1539,13 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
             if abaixo_combinado:
                 registrar_auditoria_agente("Camila", "PAGAMENTO_PARCIAL", mensagem, 0.0, True, f"Pagou R$ {analise['valor']:.2f} de R$ {valor_esperado:.2f}; liberados {dias_liberados}d.")
                 msg_validacao = (
-                    f"Oi{virgula_nome}! Aqui é a *Camila*. Validei seu comprovante de *R$ {analise['valor']:.2f}* em nome de {TITULAR_CONTA}!\n\n"
-                    f"Como o pacote combinado com o Gerente Marcos era *R$ {valor_esperado:.2f}*, liberei proporcionalmente *{dias_liberados} dias* no seu acesso enquanto o restante é conferido."
+                    f"Muito obrigada{virgula_nome}! Aqui é a *Camila*. Validei o seu comprovante de *R$ {analise['valor']:.2f}* com sucesso.\n\n"
+                    f"Como o pacote combinado com o Gerente Marcos era de *R$ {valor_esperado:.2f}*, já liberei proporcionalmente *{dias_liberados} dias* no seu acesso para você já aproveitar agora — se quiser ajustar o restante, o Marcos combina com você com tranquilidade!"
                 )
             else:
                 registrar_auditoria_agente("Camila", "PAGAMENTO_VALIDADO", mensagem, 0.0, True, f"Validou R$ {analise['valor']:.2f} ({dias_liberados}d) VIP.")
                 msg_validacao = (
-                    f"Perfeito{virgula_nome}! Aqui é a *Camila* 😊 Já conferi o seu print aqui certinho: pagamento de *R$ {analise['valor']:.2f}* em nome de {TITULAR_CONTA} validado com sucesso!"
+                    f"Perfeito{virgula_nome}! Aqui é a *Camila* 😊 Já conferi o seu comprovante aqui certinho: pagamento de *R$ {analise['valor']:.2f}* confirmado com sucesso!"
                 )
             info_vip = f"Lista VIP total ativa (*{200 + vip_ativos} canais/rádios*)" if vip_ativos > 0 else "acesso completo liberado (200 abertos/rádios + credenciais VIP ativas no cadastro)"
             return (
@@ -1464,7 +1572,7 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
             "Camila",
             [
                 f"Recebi seu comprovante aqui{virgula_nome}, sou a *Camila*! 🙏",
-                f"Como alguns números não ficaram totalmente nítidos na leitura automática, já passei agora mesmo pro Jonas confirmar no {BANCO_RECEBEDOR} e validar sua ativação em instantes!"
+                f"Como alguns números ficaram clarinhos na imagem automática, já passei agora mesmo para a nossa supervisão financeira confirmar no {BANCO_RECEBEDOR} e validar seu acesso em instantes!"
             ],
             dados_extras
         )
@@ -1487,6 +1595,11 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
     eh_opc_4 = opc_limpa in ["4", "opcao 4", "opção 4"]
 
     texto_sem_acento = normalizar_giria_whatsapp(texto)
+    guardrail = tratar_acolhimento_ou_guardrail(pnome, nome, telefone, mensagem, texto_sem_acento)
+    if guardrail:
+        s_g, a_g, b_g, e_g = guardrail
+        return s_g, a_g, _sanitizar_fala_publica(b_g), e_g
+
     eh_chamar_lucas = opc_limpa == "lucas" or any(p in texto_sem_acento for p in [
         "falar com lucas", "falar com o lucas", "chama o lucas", "chamar lucas",
         "passa pro lucas", "quero falar com lucas", "quero o lucas"
@@ -1500,8 +1613,9 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
         "passa pra camila", "quero falar com camila", "quero a camila"
     ])
 
-    eh_intencao_humano = eh_opc_4 or opc_limpa == "jonas" or any(p in texto_sem_acento for p in [
-        "falar com jonas", "falar com o jonas", "chama o jonas", "atendente humano", "falar com humano", "falar com dono"
+    eh_intencao_humano = eh_opc_4 or opc_limpa in ["jonas", "supervisao"] or any(p in texto_sem_acento for p in [
+        "falar com jonas", "falar com o jonas", "chama o jonas", "falar com a supervisao", "falar com supervisao",
+        "supervisao humana", "atendente humano", "falar com humano", "falar com dono"
     ])
     eh_escalacao_gerente = (
         eh_opc_3
@@ -1509,9 +1623,11 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
         or bool(re.search(r"\b(25|45|50|65|70|85|90|120|130|150|160|200|220|240)\b", texto_sem_acento))
         or any(p in texto_sem_acento for p in [
             "desconto", "promocao", "mais barato", "negocia", "caro", "faz por", "abaixa", "melhora", "condicao",
+            "algo a mais", "ideia", "ideias", "sugestao", "sugere", "indica", "recomenda", "qual melhor", "melhor plano",
+            "comercio", "loja", "barbearia", "salao", "mercado", "clinica", "combo", "condicao especial", "mais vantagens",
             "2 meses", "3 meses", "4 meses", "quatro meses", "6 meses", "8 meses", "oito meses",
             "trimestral", "quadrimestral", "semestral", "1 ano", "anual", "um ano",
-            "2 telas", "duas telas", "planos", "pacotes", "tabela"
+            "2 telas", "duas telas", "planos", "pacotes", "tabela", "cartao", "parcel"
         ])
     )
     eh_intencao_suporte = eh_opc_2 or eh_chamar_lucas or any(p in texto_sem_acento for p in [
@@ -1557,12 +1673,12 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
     if setor_atual == "MENU_INICIAL":
         if eh_intencao_humano:
             novo_setor = "SETOR_4_JONAS_HUMANO"
-            atendente = "Equipe do Jonas"
+            atendente = "Supervisão Humana"
             dados_extras["avisou_aguardo_humano"] = False
-            disparar_alerta_cliente_quente(telefone, nome, "CLIENTE SOLICITOU ATENDIMENTO HUMANO COM O JONAS")
+            disparar_alerta_cliente_quente(telefone, nome, "CLIENTE SOLICITOU SUPERVISÃO HUMANA")
             baloes = [
-                f"Pode deixar{virgula_nome}! Já dei um toque no celular pessoal do Jonas pra ele assumir nossa conversa aqui.",
-                "Se quiser, já pode ir mandando sua dúvida por escrito que assim que ele pegar no aparelho já te responde direto, combinado?"
+                f"Pode deixar{virgula_nome}! Já passei a sua solicitação para a nossa supervisão humana assumir nossa conversa por aqui.",
+                "Se quiser, já pode deixar sua dúvida ou pedido por escrito que assim que respondermos já adiantamos tudo para você, combinado?"
             ]
         elif eh_intencao_suporte and not eh_escalacao_gerente:
             novo_setor = "SETOR_2_SUPORTE"
@@ -1604,7 +1720,7 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
                 ]
         else:
             novo_setor = "MENU_INICIAL"
-            atendente = "Recepção Jonas Tech"
+            atendente = "Recepção Central CinePro"
             baloes = obter_recepcao_natural(pnome)
 
     elif setor_atual == "SETOR_1_CINEPRO":
@@ -1686,19 +1802,19 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
         dados_extras.update(extras_marcos)
 
     elif setor_atual == "SETOR_4_JONAS_HUMANO":
-        atendente = "Equipe do Jonas"
+        atendente = "Supervisão Humana"
         novo_setor = "SETOR_4_JONAS_HUMANO"
         if (lead or {}).get("avisou_aguardo_humano"):
-            return novo_setor, "Aguardando Jonas", [], {"aguardando_humano": True}
+            return novo_setor, "Supervisão Humana", [], {"aguardando_humano": True}
         dados_extras["avisou_aguardo_humano"] = True
-        baloes = ["Anotei aqui pra ele ver assim que pegar no celular, fica tranquilo! 👍"]
+        baloes = ["Já deixei anotado aqui para nossa supervisão humana ver assim que assumir o atendimento, pode ficar tranquilo! 👍"]
 
     else:
         novo_setor = "MENU_INICIAL"
-        atendente = "Recepção Jonas Tech"
+        atendente = "Recepção Central CinePro"
         baloes = gerar_resposta_fallback_inteligente("MENU_INICIAL", pnome, mensagem)
 
-    return novo_setor, atendente, baloes, dados_extras
+    return novo_setor, atendente, _sanitizar_fala_publica(baloes), dados_extras
 
 
 @app.route("/", methods=["GET"])
@@ -3490,7 +3606,7 @@ def _montar_extras_chat_web(baloes, novo_setor, extras):
         payload_pix = gerar_payload_pix(CHAVE_PIX_OFICIAL, TITULAR_CONTA, CIDADE_RECEBEDOR, valor_pix)
         resultado["pix_card"] = {
             "chave_pix": CHAVE_PIX_OFICIAL,
-            "titular": TITULAR_CONTA,
+            "titular": "Recebedor Oficial • Central CinePro",
             "valor": valor_pix,
             "payload_copia_cola": payload_pix,
             "qrcode_url": gerar_url_qrcode_instantaneo(payload_pix, 240)
@@ -3508,7 +3624,7 @@ def _montar_extras_chat_web(baloes, novo_setor, extras):
 
     if novo_setor in ["SETOR_4_JONAS_HUMANO", "PAGAMENTO_EM_ANALISE"] or extras.get("ignorado"):
         dig_whats = "".join(c for c in WHATSAPP_HUMANO if c.isdigit())
-        resultado["link_humano"] = f"https://wa.me/55{dig_whats}?text=" + urllib.parse.quote("Olá, Jonas! Vim pelo Atendimento Online 24h.")
+        resultado["link_humano"] = f"https://wa.me/55{dig_whats}?text=" + urllib.parse.quote("Olá! Vim pelo Atendimento Online 24h da Central CinePro.")
 
     return resultado
 
@@ -3534,7 +3650,7 @@ def _salvar_historico_chat_web(sessao_id, nome_user, msg_user, autor_bot, baloes
             docs.append({
                 "sessao_id": sessao_id,
                 "origem": "bot",
-                "autor": autor_bot or "Jonas Tech",
+                "autor": autor_bot or "Central CinePro",
                 "texto": b,
                 "hora": hora_str,
                 "ts": ts + (idx + 1) * 0.01,
@@ -3559,16 +3675,16 @@ def _executar_turno_chat_web(sessao_id, nome, telefone_raw, mensagem_user, msg_e
     registrar_auditoria_agente(atendente, novo_setor, msg_exibicao_historico, ms_web, sucesso=True)
 
     if extras.get("ignorado"):
-        atendente = "Equipe do Jonas"
+        atendente = "Supervisão Humana"
         novo_setor = "SETOR_4_JONAS_HUMANO"
         baloes = [
-            "O atendimento automático geral está pausado momentaneamente, mas você pode chamar o Jonas diretamente no WhatsApp pelo botão abaixo!"
+            "O atendimento automático geral está pausado momentaneamente, mas você pode falar direto com nossa equipe no WhatsApp pelo botão abaixo!"
         ]
     elif extras.get("aguardando_humano") or not baloes:
-        atendente = "Equipe do Jonas"
+        atendente = "Supervisão Humana"
         novo_setor = "SETOR_4_JONAS_HUMANO"
         baloes = [
-            "Seu recado já está na fila prioritária do Jonas! Você também pode falar com ele direto no WhatsApp abaixo ou digitar *menu* para voltar aos atendentes."
+            "Sua mensagem já está na fila prioritária da nossa supervisão humana! Você também pode chamar no WhatsApp abaixo ou digitar *menu* para voltar aos nossos atendentes."
         ]
 
     if leads_col is not None:

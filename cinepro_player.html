@@ -313,7 +313,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                                         <button type="button" class="icon-btn-text btn-netflix-catalog" id="btnNetflixDock" onclick="abrirCatalogoNetflix()" title="Abrir Catálogo Estilo Netflix">
                         <span>🎬</span> <span>Catálogo</span>
                     </button>
-                    <a href="https://wa.me/5511966707293?text=Ol%C3%A1%2C%20Jonas!%20Gostaria%20de%20conhecer%20os%20sistemas%20da%20Jonas%20Tech%20Solutions." target="_blank" rel="noopener" class="icon-btn-text" id="btnVipZap" title="Falar com Jonas no WhatsApp" style="border-color:rgba(37,211,102,0.45); color:#4ade80; background:rgba(37,211,102,0.12); text-decoration:none;">
+                    <a href="https://wa.me/5511966707293?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20os%20planos%20da%20Central%20CinePro%20TV." target="_blank" rel="noopener" class="icon-btn-text" id="btnVipZap" title="Falar com o Atendimento no WhatsApp" style="border-color:rgba(37,211,102,0.45); color:#4ade80; background:rgba(37,211,102,0.12); text-decoration:none;">
                         <span>💬</span> <span>WhatsApp</span>
                     </a>
                     <a href="/atendimento" target="_blank" rel="noopener" class="icon-btn-text" id="btnChatNuvem" title="Atendimento Automático 24h Online (PC dispensado)" style="border-color:rgba(56,189,248,0.45); color:#bae6fd; background:rgba(56,189,248,0.12); text-decoration:none;">
@@ -1481,14 +1481,14 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
         async function acaoBotaoModoComercial() {
             if (!SERVIDOR_DOCKER_VIP && !VIP_NUVEM_ATIVO) {
                 window.open(
-                    'https://wa.me/5511966707293?text=Ol%C3%A1%2C%20Jonas!%20Testei%20a%20Degusta%C3%A7%C3%A3o%20Gr%C3%A1tis%20da%20CinePro%20TV%20e%20quero%20liberar%20o%20acesso%20VIP%20Completo!',
+                    'https://wa.me/5511966707293?text=Ol%C3%A1!%20Testei%20a%20Degusta%C3%A7%C3%A3o%20Gr%C3%A1tis%20da%20CinePro%20TV%20e%20quero%20liberar%20o%20acesso%20VIP%20Completo!',
                     '_blank',
                     'noopener'
                 );
                 return;
             }
             if (REQUER_CHAVE_VIP && !VIP_DESBLOQUEADO) {
-                const codigo = prompt('Digite o seu Código VIP enviado pelo Jonas no WhatsApp (11) 96670-7293:');
+                const codigo = prompt('Digite o seu Código VIP enviado pelo nosso atendimento no WhatsApp (11) 96670-7293:');
                 if (!codigo || !codigo.trim()) return;
                 const limpo = codigo.trim();
                 const ok = await carregarCanaisExtrasVip(limpo);
@@ -1496,7 +1496,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                     try { localStorage.setItem('cinepro_vip_key', limpo); } catch (_) {}
                     mostrarHUD('👑 Acesso VIP Completo desbloqueado com sucesso!');
                 } else {
-                    mostrarHUD('❌ Código VIP inválido. Fale com o Jonas no WhatsApp!');
+                    mostrarHUD('❌ Código VIP inválido. Fale com nossa equipe no WhatsApp!');
                 }
                 return;
             }
@@ -3485,7 +3485,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
     </div>
 
     <!-- BOTÃO FLUTUANTE DE WHATSAPP PARA VENDAS E SUPORTE VIP -->
-    <a href="https://wa.me/5511966707293?text=Ol%C3%A1%2C%20Jonas!%20Gostaria%20de%20assinar%20o%20pacote%20VIP%20da%20CinePro%20TV." target="_blank" rel="noopener" class="floating-whatsapp" id="btnFloatingZap" title="Falar com Jonas no WhatsApp (Assinatura VIP e Suporte)">
+    <a href="https://wa.me/5511966707293?text=Ol%C3%A1!%20Gostaria%20de%20assinar%20o%20pacote%20VIP%20da%20CinePro%20TV." target="_blank" rel="noopener" class="floating-whatsapp" id="btnFloatingZap" title="Falar no WhatsApp (Assinatura VIP e Suporte)">
         💬
     </a>
 
