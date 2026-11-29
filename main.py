@@ -234,6 +234,21 @@ def calcular_dias_por_valor_iptv(valor_pago):
     return 30
 
 
+def obter_nome_plano_por_dias(dias):
+    """Retorna o nome amigável do plano conforme a duração em dias."""
+    d = int(dias or 30)
+    mapa = {
+        365: "Plano Anual (12 Meses)",
+        240: "Pacote 8 Meses",
+        180: "Pacote Semestral (6 Meses)",
+        120: "Pacote 4 Meses",
+        90: "Pacote Trimestral (3 Meses)",
+        60: "Pacote Bimestral (2 Meses)",
+        30: "Plano Mensal (1 Mês)",
+    }
+    return mapa.get(d, f"Plano VIP ({d} Dias)")
+
+
 def gerar_credenciais_cinepro(telefone, nome, valor_pago=30.0, resumo_comprovante="", dias=None, horas=None):
     """Gera usuário único e senha de 6 dígitos e grava no MongoDB por horas (teste 2h) ou dias."""
     pnome_limpo = re.sub(r"[^a-z0-9]", "", normalizar_ascii(obter_primeiro_nome(nome)).lower())
@@ -279,7 +294,7 @@ def gerar_credenciais_cinepro(telefone, nome, valor_pago=30.0, resumo_comprovant
         except Exception as e:
             print(f"[ERRO GRAVAR ASSINANTE]: {e}")
 
-    formato_validade = "%d/%m/%Y às %H:%M" if horas else "%d/%m/%Y"
+    formato_validade = "%d/%m/%Y às %H:%M"
     return usuario, senha, expira_dt.strftime(formato_validade)
 
 
@@ -658,8 +673,7 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
         diag = obter_diagnostico_conexao_rapido()
         aviso_central = (
             f"📡 *Status da nossa Central ao vivo:* nossos servidores estão *100% online* agora "
-            f"(banco `{diag.get('mongo_ms', 0)} ms` | streams `{diag.get('stream_ms', 0)} ms`) — vamos olhar juntos o seu aparelho para garantir que aí fique liso também.\n"
-            f"Você também pode acompanhar a velocidade em tempo real em: https://agente-whatsapp-jonas.onrender.com/auditor"
+            f"(banco `{diag.get('mongo_ms', 0)} ms` | streams `{diag.get('stream_ms', 0)} ms`) — vamos olhar juntos o seu aparelho para garantir que aí fique liso também."
             if diag.get("status_geral") == "ONLINE"
             else f"⚠️ *Status do Auditor ao vivo:* percebemos uma oscilação momentânea na nossa rota (`{diag.get('resumo', 'verificando')}`). Nossa equipe técnica já foi acionada para estabilizar!"
         )
@@ -698,8 +712,7 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
                 f"(banco `{diag.get('mongo_ms', 0)} ms` | streams `{diag.get('stream_ms', 0)} ms`)!"
             )
             passo = (
-                "Agora vamos ajustar juntos a sua conexão aí para parar de engasgar: tente usar a rede *5G* (ou cabo de rede), reiniciar o roteador por *30 segundos* e medir sua conexão por aqui:\n"
-                "https://agente-whatsapp-jonas.onrender.com/auditor"
+                "Agora vamos ajustar juntos a sua conexão aí para parar de engasgar: tente usar a rede *5G* (ou cabo de rede) e reiniciar o roteador e a TV por *30 segundos* fora da tomada."
             )
         else:
             cabecalho = f"Muito obrigado por avisar{virgula_nome}! Nosso Auditor técnico já detectou uma oscilação aqui na rota (`{diag.get('resumo', 'rota')}`)."
@@ -1362,6 +1375,9 @@ def ativar_teste_2h_camila(pnome, nome, telefone, lead):
     dados_extras["teste_2h_concedido"] = True
     dados_extras["teste_iniciado_em"] = agora_brasilia().strftime("%Y-%m-%d %H:%M:%S")
     dados_extras["usuario_cinepro"] = usuario
+    dados_extras["plano_nome"] = "Teste Gratuito (2 Horas)"
+    dados_extras["duracao_texto"] = "2 horas corridas"
+    dados_extras["expira_em"] = validade
     dados_extras["notificacao_jonas"] = (
         f"⏱️ *TESTE 2 HORAS GERADO PELA CAMILA!*\n"
         f"👤 Cliente: {nome} ({telefone})\n"
@@ -1425,15 +1441,28 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
         lead_alvo = leads_col.find_one({"telefone": tel_alvo}) if leads_col is not None else None
         nome_alvo = (lead_alvo or {}).get("nome", "Cliente")
         pnome_alvo = obter_primeiro_nome(nome_alvo)
-        usuario, senha, validade = gerar_credenciais_cinepro(tel_alvo, nome_alvo, 30.0, "Liberado manualmente pelo Jonas", dias=30)
+        usuario, senha, validade = gerar_credenciais_cinepro(tel_alvo, nome_alvo, 30.0, "Liberado manualmente pela supervisão", dias=30)
+        inicio_fmt = agora_brasilia().strftime("%d/%m/%Y às %H:%M")
         registrar_evento_email(
             "PAGAMENTO", nome_alvo, tel_alvo, 30.0,
-            f"Liberação manual aprovada pelo Jonas • Usuário: {usuario}",
-            "Acesso de 30 dias liberado."
+            f"Liberação manual aprovada • Usuário: {usuario}",
+            f"Acesso de 30 dias liberado até {validade}."
         )
         msgs_cliente = [
-            f"Opa{', ' + pnome_alvo if pnome_alvo else ''}! Tudo certinho, o Jonas acabou de confirmar seu pagamento aqui e já liberou o seu acesso! 🙌",
-            f"Anota seus dados válidos até {validade}:\n\nUsuário: {usuario}\nSenha: {senha}\n\nLink direto: {LINK_PLAYER_IPTV}?u={usuario}&s={senha}",
+            f"Opa{', ' + pnome_alvo if pnome_alvo else ''}! Tudo certinho, nossa supervisão financeira acabou de confirmar o seu pagamento e já liberou o seu acesso! 🙌",
+            (
+                f"📋 *RESUMO DO PAGAMENTO & VALIDADE DO ACESSO*\n"
+                f"• *Status:* Pagamento Confirmado ✅\n"
+                f"• *Valor Pago:* R$ 30,00\n"
+                f"• *Plano Ativado:* Plano Mensal (1 Mês)\n"
+                f"• *Tempo de Duração:* *30 dias corridos*\n"
+                f"• *Início da Liberação:* {inicio_fmt}\n"
+                f"• *Limite (Vai Expirar em):* *{validade}*\n\n"
+                f"🔐 *SEUS DADOS DE ACESSO:*\n"
+                f"Usuário: {usuario}\n"
+                f"Senha: {senha}\n\n"
+                f"Link direto: {LINK_PLAYER_IPTV}?u={usuario}&s={senha}"
+            ),
             "Se abrir direto pelo link acima já entra liberado! Em outro aparelho ou TV, é só clicar em Entrar lá no topo e colocar esse usuário e senha."
         ]
         dados_extras["envio_extra_cliente"] = {"telefone": tel_alvo, "mensagens": msgs_cliente}
@@ -1520,21 +1549,27 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
             usuario, senha, validade = gerar_credenciais_cinepro(
                 telefone, nome, analise["valor"], texto_comprovante, dias=dias_liberados
             )
+            inicio_fmt = agora_brasilia().strftime("%d/%m/%Y às %H:%M")
+            nome_plano = obter_nome_plano_por_dias(dias_liberados)
             vip_ativos = len(_carregar_canais_vip_nuvem())
             abaixo_combinado = analise["valor"] + 1.0 < valor_esperado
             registrar_evento_email(
                 "PAGAMENTO", nome, telefone, analise["valor"],
-                f"Lista VIP ({dias_liberados} Dias) • Usuário {usuario}",
+                f"{nome_plano} ({dias_liberados} Dias) • Usuário {usuario}",
                 f"Validado pela Camila ({'valor abaixo do combinado R$ ' + str(valor_esperado) if abaixo_combinado else 'integral'}) até {validade}."
             )
             dados_extras["status_pagamento"] = "APROVADO_PARCIAL" if abaixo_combinado else "APROVADO_AUTOMATICO"
             dados_extras["usuario_cinepro"] = usuario
             dados_extras["valor_pago"] = analise["valor"]
+            dados_extras["plano_nome"] = nome_plano
+            dados_extras["duracao_texto"] = f"{dias_liberados} dias corridos"
+            dados_extras["inicio_em"] = inicio_fmt
+            dados_extras["expira_em"] = validade
             dados_extras["notificacao_jonas"] = (
                 f"💰 *VALIDAÇÃO DA CAMILA (ATIVAÇÃO VIP):*\n"
                 f"👤 Cliente: {nome} ({telefone})\n"
                 f"💵 Pago lido: R$ {analise['valor']:.2f} (Combinado: R$ {valor_esperado:.2f}) • {dias_liberados} dias\n"
-                f"🔐 Usuário: *{usuario}* | Senha: *{senha}* (até {validade})"
+                f"🔐 Usuário: *{usuario}* | Senha: *{senha}* (vai expirar em {validade})"
             )
             if abaixo_combinado:
                 registrar_auditoria_agente("Camila", "PAGAMENTO_PARCIAL", mensagem, 0.0, True, f"Pagou R$ {analise['valor']:.2f} de R$ {valor_esperado:.2f}; liberados {dias_liberados}d.")
@@ -1547,13 +1582,25 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
                 msg_validacao = (
                     f"Perfeito{virgula_nome}! Aqui é a *Camila* 😊 Já conferi o seu comprovante aqui certinho: pagamento de *R$ {analise['valor']:.2f}* confirmado com sucesso!"
                 )
-            info_vip = f"Lista VIP total ativa (*{200 + vip_ativos} canais/rádios*)" if vip_ativos > 0 else "acesso completo liberado (200 abertos/rádios + credenciais VIP ativas no cadastro)"
+            info_vip = f"Lista VIP total ativa • {200 + vip_ativos} canais/rádios" if vip_ativos > 0 else "acesso completo liberado (200 abertos/rádios + VIP)"
             return (
                 "PAGAMENTO_RECEBIDO",
                 "Camila",
                 [
                     msg_validacao,
-                    f"Validei a ativação do seu acesso ({info_vip}) por *{dias_liberados} dias* (até {validade})! Anota seus dados pra entrar na TV e no App de Rádios:\n\nUsuário: {usuario}\nSenha: {senha}\n\nLink direto: {LINK_PLAYER_IPTV}?u={usuario}&s={senha}",
+                    (
+                        f"📋 *RESUMO DO PAGAMENTO & VALIDADE DO ACESSO*\n"
+                        f"• *Status:* Pagamento PIX Confirmado ✅\n"
+                        f"• *Valor Pago:* R$ {analise['valor']:.2f}\n"
+                        f"• *Plano Ativado:* {nome_plano} ({info_vip})\n"
+                        f"• *Tempo de Duração:* *{dias_liberados} dias corridos*\n"
+                        f"• *Início da Liberação:* {inicio_fmt}\n"
+                        f"• *Limite (Vai Expirar em):* *{validade}*\n\n"
+                        f"🔐 *SEUS DADOS DE ACESSO:*\n"
+                        f"Usuário: {usuario}\n"
+                        f"Senha: {senha}\n\n"
+                        f"Link direto: {LINK_PLAYER_IPTV}?u={usuario}&s={senha}"
+                    ),
                     "Tocando nesse link acima já entra liberado na hora! Se for abrir na Smart TV, clique em *Entrar* lá no topo e coloque esse usuário e senha."
                 ],
                 dados_extras
@@ -3619,7 +3666,12 @@ def _montar_extras_chat_web(baloes, novo_setor, extras):
         resultado["acesso_tv"] = {
             "usuario": m_user.group(1) if m_user else "",
             "senha": m_pass.group(1) if m_pass else "",
-            "link": m_link.group(1) if m_link else LINK_PLAYER_IPTV
+            "link": m_link.group(1) if m_link else LINK_PLAYER_IPTV,
+            "valor_pago": extras.get("valor_pago"),
+            "plano_nome": extras.get("plano_nome", ""),
+            "duracao": extras.get("duracao_texto", ""),
+            "inicio_em": extras.get("inicio_em", ""),
+            "expira_em": extras.get("expira_em", ""),
         }
 
     if novo_setor in ["SETOR_4_JONAS_HUMANO", "PAGAMENTO_EM_ANALISE"] or extras.get("ignorado"):

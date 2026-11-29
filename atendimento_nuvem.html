@@ -455,7 +455,6 @@
     </div>
     <div class="top-actions">
       <a href="/tv" target="_blank" class="btn-top tv">📺 <span class="hide-sm">CinePro TV & Rádios</span></a>
-      <a href="/auditor" target="_blank" class="btn-top pdv">📡 <span class="hide-sm">Conexão & Auditor</span></a>
       <a href="https://wa.me/5511966707293?text=Ol%C3%A1!%20Vim%20pelo%20Atendimento%20Online." target="_blank" rel="noopener noreferrer" class="btn-top zap">
         💬 <span class="hide-sm">WhatsApp</span>
       </a>
@@ -586,10 +585,17 @@
 
       if (extras.acesso_tv && extras.acesso_tv.link) {
         const ac = extras.acesso_tv;
+        const linhaPag = ac.valor_pago ? `<div>💵 Pagamento: <strong>R$ ${Number(ac.valor_pago).toFixed(2)} (Confirmado ✅)</strong></div>` : '';
+        const linhaPlano = ac.plano_nome ? `<div>📦 Plano: <strong>${escaparHtml(ac.plano_nome)}</strong></div>` : '';
+        const linhaDur = ac.duracao ? `<div>⏳ Duração: <strong>${escaparHtml(ac.duracao)}</strong></div>` : '';
+        const linhaExp = ac.expira_em ? `<div>📅 Vai expirar em: <strong style="color:#fcd34d;">${escaparHtml(ac.expira_em)}</strong></div>` : '';
         htmlExtras += `
           <div class="rich-card">
-            <h4 style="color:#c084fc;">📺 Acesso CinePro TV</h4>
-            ${ac.usuario ? `<div style="font-size:0.84rem; margin-bottom:6px;">Usuário: <strong>${escaparHtml(ac.usuario)}</strong><br>Senha: <strong>${escaparHtml(ac.senha || '')}</strong></div>` : ''}
+            <h4 style="color:#c084fc;">📺 Acesso Liberado • CinePro TV</h4>
+            <div style="font-size:0.83rem; line-height:1.55; margin-bottom:8px;">
+              ${linhaPag}${linhaPlano}${linhaDur}${linhaExp}
+              ${ac.usuario ? `<div style="margin-top:4px;">🔐 Usuário: <strong>${escaparHtml(ac.usuario)}</strong> • Senha: <strong>${escaparHtml(ac.senha || '')}</strong></div>` : ''}
+            </div>
             <div class="card-actions">
               <a href="${escaparHtml(ac.link)}" target="_blank" rel="noopener noreferrer" class="btn-card roxo">▶ Abrir CinePro TV Agora</a>
             </div>
