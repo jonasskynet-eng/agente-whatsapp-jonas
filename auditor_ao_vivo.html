@@ -253,15 +253,24 @@
         const info = ag[nome] || {};
         const ok = info.aprovada !== false;
         const checksHtml = (info.checks || []).map(c => `<li>${c.ok ? '✅' : '⚠️'} ${esc(c.nome)}</li>`).join('');
+        const msTxt = info.tempo_teste_ms !== undefined ? ` • ${esc(info.tempo_teste_ms)} ms` : '';
+        const resumoBancoHtml = info.resumo_banco
+          ? `<div style="margin-top:8px; padding:6px 10px; border-radius:8px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.28); color:#6ee7b7; font-size:0.78rem; font-weight:600;">🗄️ ${esc(info.resumo_banco)}</div>`
+          : '';
+        const amostraHtml = info.amostra_resposta
+          ? `<div style="margin-top:10px;"><button type="button" class="btn" style="padding:5px 10px; font-size:0.76rem; width:100%;" onclick="const el=document.getElementById('amostra_${nome}'); if(el) el.style.display=el.style.display==='none'?'block':'none';">⚡ Ver Teste de Resposta ao Vivo</button><div id="amostra_${nome}" style="display:none; margin-top:6px; padding:8px 10px; border-radius:8px; background:#0b1220; border:1px solid rgba(255,255,255,0.08); color:#cbd5e1; font-size:0.78rem; line-height:1.45;">${esc(info.amostra_resposta)}</div></div>`
+          : '';
         return `
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <h2 style="margin:0;">${nome === 'Camila' ? '👩‍💼 Camila' : nome === 'Lucas' ? '🛠️ Lucas' : '🤝 Gerente Marcos'}</h2>
-              <span class="pill ${ok ? '' : 'erro'}">${ok ? 'FUNCIONANDO' : 'AUDITAR'}</span>
+              <span class="pill ${ok ? '' : 'erro'}">${ok ? 'FUNCIONANDO' : 'AUDITAR'}${msTxt}</span>
             </div>
             <div class="card-detalhe">${esc(info.papel || '')}</div>
             <div class="card-detalhe" style="margin-top:8px;">Atendimentos: <strong>${info.atendimentos || 0}</strong> • Falhas: <strong>${info.erros || 0}</strong> • Último uso: <strong>${esc(info.ultimo_uso || '-')}</strong></div>
+            ${resumoBancoHtml}
             <ul class="lista-checks">${checksHtml}</ul>
+            ${amostraHtml}
           </div>
         `;
       }).join('');

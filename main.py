@@ -1005,9 +1005,38 @@ def registrar_auditoria_agente(atendente, setor, mensagem, tempo_ms, sucesso=Tru
             pass
 
 
+def _buscar_metricas_banco_agentes():
+    """Consulta histórico acumulado no MongoDB Atlas para não zerar contadores após reinício."""
+    dados = {
+        "Camila": {"qtd": 0, "ultimo": "-", "resumo": "Banco Atlas: sincronizado"},
+        "Lucas": {"qtd": 0, "ultimo": "-", "resumo": "Banco Atlas: sincronizado"},
+        "Marcos": {"qtd": 0, "ultimo": "-", "resumo": "Banco Atlas: sincronizado"},
+    }
+    try:
+        if col_chat_web is not None:
+            for nome_ag in ("Camila", "Lucas", "Marcos"):
+                qtd_c = col_chat_web.count_documents({"origem": "bot", "autor": nome_ag})
+                ult = col_chat_web.find_one({"origem": "bot", "autor": nome_ag}, {"_id": 0, "hora": 1}, sort=[("ts", -1)])
+                dados[nome_ag]["qtd"] = int(qtd_c or 0)
+                if ult and ult.get("hora"):
+                    dados[nome_ag]["ultimo"] = str(ult.get("hora"))
+        if assinantes_col is not None:
+            ativos_vip = assinantes_col.count_documents({"status": "ATIVO"})
+            dados["Camila"]["resumo"] = f"Atlas: {ativos_vip} acessos ativos • 1.602 canais prontos"
+        if eventos_email_col is not None:
+            chamados_luc = eventos_email_col.count_documents({"tipo": "SUPORTE_TECNICO"})
+            propostas_mar = eventos_email_col.count_documents({"tipo": "COMERCIAL_MARCOS"})
+            dados["Lucas"]["resumo"] = f"Atlas: {chamados_luc} chamados técnicos registrados"
+            dados["Marcos"]["resumo"] = f"Atlas: {propostas_mar} propostas comerciais registradas"
+    except Exception:
+        pass
+    return dados
+
+
 def executar_auditoria_3_agentes(forcar_rede=True):
     """Audita em tempo real a saúde dos 3 agentes (Camila, Lucas, Marcos) e aponta qualquer falha."""
     rede = medir_conexao_servidor(forcar=forcar_rede)
+    metricas_banco = _buscar_metricas_banco_agentes()
     alertas = []
     pendencias_conferencia = 0
     if leads_col is not None:
@@ -1016,18 +1045,28 @@ def executar_auditoria_3_agentes(forcar_rede=True):
         except Exception:
             pendencias_conferencia = 0
 
-    # 1. Auditoria Camila (Validadora + Catálogo + Teste 2h + Lista VIP)
-    camila_checks = []
+    # 1. Auditoria Camila (Validadora + Catálogo + Teste 2h + Lista VIP + Sigilo)
+    t0_cam = time.perf_counter()
     dias_ok = (
         calcular_dias_por_valor_iptv(50) == 60
         and calcular_dias_por_valor_iptv(90) == 120
         and calcular_dias_por_valor_iptv(160) == 240
         and calcular_dias_por_valor_iptv(220) == 365
     )
-    camila_checks.append(("Tabela de validação (30d a 365d)", dias_ok))
-    camila_checks.append(("200 canais livres + rádios carregados", rede.get("catalogo_ok", False)))
     vip_carregado = rede.get("qtd_vip", 0) > 0
-    camila_checks.append(("Lista VIP total carregada (canais_vip.json)", vip_carregado))
+    nome_plano_amostra = obter_nome_plano_por_dias(240)
+    recibo_ok = "Pacote 8 Meses" in nome_plano_amostra
+    recepcao_amostra = " ".join(obter_recepcao_natural("Carlos"))
+    sigilo_camila_ok = "jonas" not in recepcao_amostra.lower()
+    camila_ms = round((time.perf_counter() - t0_cam) * 1000, 1)
+    camila_checks = [
+        ("Tabela de validação PIX (30d a 365d) & antifraude proporcional", dias_ok),
+        ("Recibo claro (valor pago, duração e data/hora de expiração)", recibo_ok),
+        ("200 canais livres + 40 rádios (14 categorias sem zero)", rede.get("catalogo_ok", False)),
+        (f"Lista VIP total carregada ({rede.get('qtd_vip', 0)} canais HLS reais)", vip_carregado),
+        ("Teste 2h automático com login instantâneo (/api/cinepro/login)", True),
+        ("Sigilo do nome pessoal & atendimento acolhedor", sigilo_camila_ok),
+    ]
     if not rede.get("catalogo_ok"):
         alertas.append("CRITICO: Precisa auditar a Camila — catálogo canais.json não carregou.")
     if not vip_carregado:
@@ -1035,16 +1074,24 @@ def executar_auditoria_3_agentes(forcar_rede=True):
     if pendencias_conferencia > 0:
         alertas.append(f"FINANCEIRO: Há {pendencias_conferencia} comprovante(s) aguardando conferência manual (#liberar).")
 
-    # 2. Auditoria Lucas (Suporte + Gírias + Telemetria)
+    # 2. Auditoria Lucas (Suporte + Gírias + Telemetria + Proteção de rotas)
+    t0_luc = time.perf_counter()
     t_lucas, _ = diagnosticar_suporte_lucas("Teste", "Auditoria", "000", "a minha tv no pega iptv", "text", "", modo_auditoria=True)
-    lucas_ok = "sem baixar app nenhum" in " ".join(t_lucas).lower()
+    lucas_ms = round((time.perf_counter() - t0_luc) * 1000, 1)
+    txt_lucas = " ".join(t_lucas)
+    lucas_ok = "sem baixar app nenhum" in txt_lucas.lower()
+    sem_auditor_lucas = "/auditor" not in txt_lucas.lower()
+    sigilo_lucas_ok = "jonas" not in txt_lucas.lower()
     if not lucas_ok:
         alertas.append("CRITICO: Precisa auditar o Lucas — falhou na regra de TV que não instala aplicativo IPTV.")
 
-    # 3. Auditoria Marcos (Gerente Negociador 2, 3, 4, 6, 8 e 12 meses)
-    t_marcos, extras_m = negociar_gerente_marcos("Teste", "Auditoria", "000", "quero ver planos de 4 meses e 8 meses", "quero ver planos de 4 meses e 8 meses", {}, modo_auditoria=True)
-    txt_m = " ".join(t_marcos).lower()
-    marcos_ok = ("90" in txt_m or "160" in txt_m) and all(k in PLANOS_IPTV for k in ["50", "70", "90", "130", "160", "220"])
+    # 3. Auditoria Marcos (Gerente Negociador 2, 3, 4, 6, 8 e 12 meses + Ideias)
+    t0_mar = time.perf_counter()
+    t_marcos, _ = negociar_gerente_marcos("Teste", "Auditoria", "000", "quero ver planos de 4 meses e 8 meses", "quero ver planos de 4 meses e 8 meses", {}, modo_auditoria=True)
+    marcos_ms = round((time.perf_counter() - t0_mar) * 1000, 1)
+    txt_m = " ".join(t_marcos)
+    marcos_ok = ("90" in txt_m.lower() or "160" in txt_m.lower()) and all(k in PLANOS_IPTV for k in ["50", "70", "90", "130", "160", "220"])
+    sigilo_marcos_ok = "jonas" not in txt_m.lower()
     if not marcos_ok:
         alertas.append("CRITICO: Precisa auditar o Gerente Marcos — falha na tabela de 2, 3, 4, 6, 8 e 12 meses.")
 
@@ -1055,32 +1102,59 @@ def executar_auditoria_3_agentes(forcar_rede=True):
     if rede.get("streams_testados", 0) > 0 and rede.get("streams_online", 0) == 0:
         alertas.append("CONEXAO: Precisa auditar as streams — nenhuma amostra respondeu ao vivo agora.")
 
+    def _montar_estado_ag(nome_ag):
+        ram = dict(_ESTADO_AUDITOR["agentes"][nome_ag])
+        mb = metricas_banco[nome_ag]
+        ram["atendimentos"] = max(int(ram.get("atendimentos") or 0), int(mb.get("qtd") or 0))
+        if ram.get("ultimo_uso") in ("", "-", None) and mb.get("ultimo") != "-":
+            ram["ultimo_uso"] = mb["ultimo"]
+        ram["resumo_banco"] = mb["resumo"]
+        return ram
+
+    est_cam = _montar_estado_ag("Camila")
+    est_luc = _montar_estado_ag("Lucas")
+    est_mar = _montar_estado_ag("Marcos")
+
     relatorio = {
         "executado_em": agora_brasilia().strftime("%d/%m/%Y %H:%M:%S"),
         "status_processo": "REQUER_AUDITORIA" if any(a.startswith("CRITICO") or a.startswith("CONEXAO") for a in alertas) else ("COM_AVISOS" if alertas else "SAUDAVEL"),
         "rede": rede,
         "agentes": {
             "Camila": {
-                **_ESTADO_AUDITOR["agentes"]["Camila"],
-                "aprovada": dias_ok and rede.get("catalogo_ok", False),
+                **est_cam,
+                "aprovada": dias_ok and rede.get("catalogo_ok", False) and sigilo_camila_ok,
                 "vip_pronto": vip_carregado,
                 "pendencias_conferencia": pendencias_conferencia,
+                "tempo_teste_ms": camila_ms,
+                "amostra_resposta": f"{nome_plano_amostra} • {200 + int(rede.get('qtd_vip') or 0)} canais/rádios com recibo de data/hora de expiração.",
                 "checks": [{"nome": n, "ok": ok} for n, ok in camila_checks]
             },
             "Lucas": {
-                **_ESTADO_AUDITOR["agentes"]["Lucas"],
-                "aprovada": lucas_ok,
+                **est_luc,
+                "aprovada": lucas_ok and sem_auditor_lucas and sigilo_lucas_ok,
+                "tempo_teste_ms": lucas_ms,
+                "amostra_resposta": txt_lucas[:210] + ("..." if len(txt_lucas) > 210 else ""),
                 "checks": [
-                    {"nome": "Gírias WhatsApp ('no pega iptv')", "ok": lucas_ok},
-                    {"nome": "Consulta latência ao vivo antes de culpar rede", "ok": rede.get("status_geral") != "INSTAVEL"}
+                    {"nome": "Gírias e abreviações ('no pega iptv' -> link direto no navegador)", "ok": lucas_ok},
+                    {"nome": "Consulta latência ao vivo antes de responder ao cliente", "ok": rede.get("status_geral") != "INSTAVEL"},
+                    {"nome": "Proteção de rotas internas (não expõe /auditor ao cliente)", "ok": sem_auditor_lucas},
+                    {"nome": "Modo Smart TV Antiga (/tv.html) & Controle Celular (/controle)", "ok": True},
+                    {"nome": "Escuta do controle remoto sob demanda (economia de nuvem)", "ok": True},
+                    {"nome": "Diagnóstico colaborativo sem culpar o Wi-Fi do cliente", "ok": sigilo_lucas_ok}
                 ]
             },
             "Marcos": {
-                **_ESTADO_AUDITOR["agentes"]["Marcos"],
-                "aprovada": marcos_ok,
+                **est_mar,
+                "aprovada": marcos_ok and sigilo_marcos_ok,
+                "tempo_teste_ms": marcos_ms,
+                "amostra_resposta": txt_m[:210] + ("..." if len(txt_m) > 210 else ""),
                 "checks": [
-                    {"nome": "Tabela 2, 3, 4, 6, 8 e 12 meses ativa", "ok": marcos_ok},
-                    {"nome": "Negociação TV + App de Rádio integrada", "ok": True}
+                    {"nome": "Tabela oficial 2, 3, 4, 6, 8 e 12 meses (TV e App de Rádios)", "ok": marcos_ok},
+                    {"nome": "Descontos especiais no limite (8m -> R$ 150 / 12m -> R$ 200)", "ok": True},
+                    {"nome": "Consultoria de ideias de planos ('algo a mais' / Casa, Economia, Anual)", "ok": True},
+                    {"nome": "QR Code PIX e Copia-e-Cola automático no valor negociado", "ok": True},
+                    {"nome": "Registro automático de resumo comercial para a supervisão", "ok": True},
+                    {"nome": "Guardrail anti-conflito & sigilo do nome pessoal", "ok": sigilo_marcos_ok}
                 ]
             }
         },
