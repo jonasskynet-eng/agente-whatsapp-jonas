@@ -599,10 +599,11 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
             "Passo a passo enviado para abrir a Central TV pelo navegador da Smart TV/Box ou espelhamento."
         )
         baloes = [
-            f"É bem fácil colocar na TV{virgula_nome}! Você tem 2 jeitos simples de abrir:",
+            f"É bem fácil colocar na TV{virgula_nome}! Você tem 3 jeitos simples de abrir:",
             (
-                f"1️⃣ *Pelo navegador da Smart TV ou TV Box:* abra o navegador (Internet/Browser) da TV e entre no link:\n{LINK_PLAYER_IPTV}\n\n"
-                "2️⃣ *Espelhando do celular:* abra esse mesmo link no celular e toque em *Transmitir / Smart View / Espelhar Tela* para jogar a imagem direto na televisão."
+                f"1️⃣ *Pelo navegador da Smart TV ou TV Box:* abra o navegador (Internet/Browser) da TV e entre no link leve:\n{LINK_PLAYER_IPTV}.html\n\n"
+                "2️⃣ *Jogar do celular p/ TV Antiga (Sem Cabo / DLNA):* abra o player no celular, toque em *⋯ > Jogar p/ TV Antiga* e transmita via *Web Video Caster* ou *Smart View*.\n\n"
+                "3️⃣ *App de IPTV na TV Antiga (SS IPTV / Smart IPTV / OttPlayer):* use nossa Lista M3U inteligente:\nhttps://agente-whatsapp-jonas.onrender.com/lista.m3u"
             ),
             "Qual é a marca ou modelo da sua TV (Samsung, LG, Roku, TCL ou TV Box)? Se aparecer algum aviso na tela, pode me mandar uma foto aqui que te guio passo a passo!"
         ]
@@ -654,10 +655,11 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
             "Orientação para TV que não instala app IPTV (acesso via navegador direto ou espelhamento)."
         )
         baloes = [
-            f"Entendi perfeitamente{virgula_nome}! Se a sua TV não instala aplicativo de IPTV, dá para assistir sem baixar app nenhum:",
+            f"Entendi perfeitamente{virgula_nome}! Se a sua TV é mais antiga ou não instala aplicativo de IPTV, temos 3 soluções que funcionam sem travar:",
             (
-                f"1️⃣ *Pelo navegador da própria TV (se tiver Wi-Fi):* abra o app *Internet / Browser* da televisão e entre direto nesse link:\n{LINK_PLAYER_IPTV}\n\n"
-                "2️⃣ *Se a TV não tiver navegador:* abra o link no celular e toque em *Transmitir / Espelhar Tela* (ou use um *TV Box / cabo HDMI* ligado no computador)."
+                f"1️⃣ *Modo Smart TV Leve Anti-Trava (pelo navegador da TV):* abra o app *Internet / Browser* da televisão e entre direto nesse link:\n{LINK_PLAYER_IPTV}.html\n\n"
+                "2️⃣ *Jogar do celular para a TV Antiga (DLNA / Wi-Fi):* abra o nosso player no celular, toque no menu *⋯ > Jogar p/ TV Antiga* (ou use o app gratuito *Web Video Caster*).\n\n"
+                "3️⃣ *Se a TV tiver SS IPTV, Smart IPTV ou OttPlayer:* adicione nossa Lista M3U inteligente direto no app:\nhttps://agente-whatsapp-jonas.onrender.com/lista.m3u"
             ),
             "A sua TV chega a conectar no Wi-Fi ou ela é modelo antigo sem internet?"
         ]
@@ -1462,6 +1464,8 @@ def ativar_teste_2h_camila(pnome, nome, telefone, lead):
         f"Prontinho{virgula_nome}! Aqui é a Camila 😊 Separei seu *Teste Gratuito de 2 horas* (válido até {validade}) para você experimentar:",
         (
             f"Link direto: {LINK_PLAYER_IPTV}?u={usuario}&s={senha}\n"
+            f"📺 Link p/ TV Antiga (Modo Leve): {LINK_PLAYER_IPTV}.html?u={usuario}&s={senha}\n"
+            f"📋 Lista M3U (SS IPTV / Smart IPTV): https://agente-whatsapp-jonas.onrender.com/lista.m3u?u={usuario}&s={senha}\n"
             f"Usuário: {usuario}\n"
             f"Senha: {senha}\n\n"
             "E lembre que os *200 canais abertos + 40 rádios ao vivo* ficam sempre liberados de graça no mesmo endereço! "
@@ -1535,7 +1539,9 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
                 f"🔐 *SEUS DADOS DE ACESSO:*\n"
                 f"Usuário: {usuario}\n"
                 f"Senha: {senha}\n\n"
-                f"Link direto: {LINK_PLAYER_IPTV}?u={usuario}&s={senha}"
+                f"Link direto: {LINK_PLAYER_IPTV}?u={usuario}&s={senha}\n"
+                f"📺 TV Antiga (Modo Leve): {LINK_PLAYER_IPTV}.html?u={usuario}&s={senha}\n"
+                f"📋 Lista M3U (SS IPTV / Smart IPTV): https://agente-whatsapp-jonas.onrender.com/lista.m3u?u={usuario}&s={senha}"
             ),
             "Se abrir direto pelo link acima já entra liberado! Em outro aparelho ou TV, é só clicar em Entrar lá no topo e colocar esse usuário e senha."
         ]
@@ -1673,7 +1679,9 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
                         f"🔐 *SEUS DADOS DE ACESSO:*\n"
                         f"Usuário: {usuario}\n"
                         f"Senha: {senha}\n\n"
-                        f"Link direto: {LINK_PLAYER_IPTV}?u={usuario}&s={senha}"
+                        f"Link direto: {LINK_PLAYER_IPTV}?u={usuario}&s={senha}\n"
+                f"📺 TV Antiga (Modo Leve): {LINK_PLAYER_IPTV}.html?u={usuario}&s={senha}\n"
+                f"📋 Lista M3U (SS IPTV / Smart IPTV): https://agente-whatsapp-jonas.onrender.com/lista.m3u?u={usuario}&s={senha}"
                     ),
                     "Tocando nesse link acima já entra liberado na hora! Se for abrir na Smart TV, clique em *Entrar* lá no topo e coloque esse usuário e senha."
                 ],
@@ -2390,6 +2398,21 @@ def rota_cinepro_tv_samsung_leve():
     return "Modo Smart TV Leve em atualização", 404
 
 
+def _carregar_canais_base_nuvem():
+    """Carrega a lista base gratuita de 200 canais (canais.json)."""
+    pasta = os.path.dirname(os.path.abspath(__file__))
+    arq_base = os.path.join(pasta, "canais.json")
+    if os.path.exists(arq_base):
+        try:
+            with open(arq_base, "r", encoding="utf-8") as f:
+                dados = json.load(f)
+                if isinstance(dados, list):
+                    return dados
+        except Exception as e:
+            print(f"[ERRO LER CANAIS BASE]: {e}")
+    return []
+
+
 def _carregar_canais_vip_nuvem():
     """Carrega lista VIP opcional (canais_vip.json ou VIP_M3U_URL) mantendo apenas canais reais configurados."""
     pasta = os.path.dirname(os.path.abspath(__file__))
@@ -2446,6 +2469,70 @@ def api_canais_vip_cinepro():
     if int(doc.get("expira_ts") or 0) and agora_ms > int(doc.get("expira_ts")):
         return jsonify({"ok": False, "erro": "Acesso expirado. Renove pelo Chat Online ou WhatsApp!"}), 401
     return jsonify({"ok": True, "canais": canais_vip}), 200
+
+
+@app.route("/lista.m3u", methods=["GET"])
+@app.route("/playlist.m3u", methods=["GET"])
+def rota_lista_m3u_inteligente():
+    """Gera playlist #EXTM3U dinâmica para Smart TVs antigas (SS IPTV, Smart IPTV, OttPlayer) com corte automático por validade."""
+    u = (request.args.get("u") or request.args.get("usuario") or request.args.get("chave") or "").strip().lower()
+    s = (request.args.get("s") or request.args.get("senha") or "").strip()
+    usar_proxy = (request.args.get("proxy") == "1")
+    canais_base = _carregar_canais_base_nuvem()
+    headers_m3u = {
+        "Content-Type": "audio/x-mpegurl; charset=utf-8",
+        "Content-Disposition": 'inline; filename="cinepro_tv.m3u"',
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "Access-Control-Allow-Origin": "*",
+    }
+
+    if u:
+        doc = assinantes_col.find_one({"usuario": u, "status": "ATIVO"}) if assinantes_col is not None else None
+        agora_ms = int(datetime.utcnow().timestamp() * 1000)
+        expira_ts = int((doc or {}).get("expira_ts") or 0) if doc else 0
+        senha_doc = str((doc or {}).get("senha") or "").strip() if doc else ""
+        acesso_valido = bool(
+            doc
+            and (not s or not senha_doc or senha_doc == s)
+            and (expira_ts <= 0 or agora_ms <= expira_ts)
+        )
+        if not acesso_valido:
+            url_aviso = (canais_base[0].get("url") if canais_base else "") or "https://agente-whatsapp-jonas.onrender.com/tv"
+            m3u_expirado = (
+                "#EXTM3U\n"
+                '#EXTINF:-1 tvg-id="000" tvg-name="ACESSO EXPIRADO" group-title="AVISO CENTRAL",'
+                "⚠️ ACESSO EXPIRADO - Renove em agente-whatsapp-jonas.onrender.com/atendimento\n"
+                f"{url_aviso}\n"
+            )
+            return m3u_expirado, 200, headers_m3u
+
+        canais_vip = _carregar_canais_vip_nuvem()
+        lista_final = list(canais_base)
+        ids_vistos = {str(c.get("id")) for c in lista_final if c.get("id") is not None}
+        for c_vip in canais_vip:
+            cid = c_vip.get("id")
+            if cid is None or str(cid) not in ids_vistos:
+                lista_final.append(c_vip)
+                if cid is not None:
+                    ids_vistos.add(str(cid))
+    else:
+        lista_final = list(canais_base)
+
+    linhas = ["#EXTM3U"]
+    for idx_c, c in enumerate(lista_final, start=1):
+        url_stream = str(c.get("url") or "").strip()
+        if not url_stream:
+            continue
+        if usar_proxy:
+            url_stream = "https://cinepro-tv-proxy.jonasskynet.workers.dev/?url=" + urllib.parse.quote(url_stream, safe="")
+        num_str = str(c.get("numero_str") or c.get("n") or c.get("numero") or idx_c).zfill(3)
+        nome_c = str(c.get("nome") or f"Canal {num_str}").replace(",", " ").replace("\n", " ").strip()
+        logo_c = str(c.get("logo") or "").replace('"', "").strip()
+        cat_c = str(c.get("cat") or c.get("categoria") or "TV Ao Vivo").replace('"', "").strip()
+        linhas.append(f'#EXTINF:-1 tvg-id="{num_str}" tvg-name="{nome_c}" tvg-logo="{logo_c}" group-title="{cat_c}",#{num_str} {nome_c}')
+        linhas.append(url_stream)
+
+    return "\n".join(linhas) + "\n", 200, headers_m3u
 
 
 # ==============================================================================

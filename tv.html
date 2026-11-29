@@ -35,6 +35,20 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
 #btnAbrirMenu{position:fixed;top:16px;left:16px;z-index:8;background:#141414;color:#fff;border:1px solid #e50914;padding:8px 14px;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer;display:none;}
 #btnAbrirMenu.visivel{display:block;}
 #avisoSom{position:fixed;top:20px;left:50%;margin-left:-145px;width:290px;text-align:center;background:#e50914;color:#fff;padding:10px 14px;border-radius:20px;font-size:13px;font-weight:bold;z-index:25;cursor:pointer;display:none;}
+.acoes-tv-bar{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
+.btn-tv-mini{flex:1;padding:6px 8px;font-size:11px;font-weight:bold;border-radius:4px;border:1px solid #333;background:#1e293b;color:#e2e8f0;cursor:pointer;text-align:center;}
+.btn-tv-mini.ativo{background:#064e3b;border-color:#10b981;color:#6ee7b7;}
+.btn-tv-mini.cast{background:#3b0764;border-color:#a855f7;color:#e9d5ff;}
+#modalCastM3uTv{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.88);z-index:40;display:none;align-items:center;justify-content:center;padding:16px;}
+#modalCastM3uTv.aberto{display:flex;}
+.box-cast-tv{width:100%;max-width:440px;background:#141414;border:2px solid #e50914;border-radius:10px;padding:16px;color:#fff;}
+.box-cast-tv h3{font-size:16px;margin-bottom:8px;color:#fff;}
+.box-cast-tv p{font-size:12px;color:#cbd5e1;line-height:1.45;margin-bottom:10px;}
+.input-m3u-tv{width:100%;padding:8px;background:#0b0b0b;color:#6ee7b7;border:1px solid #334155;border-radius:5px;font-size:11px;margin-bottom:8px;font-family:monospace;}
+.btn-cast-acao{display:block;width:100%;padding:10px;margin-bottom:8px;border:none;border-radius:6px;font-size:13px;font-weight:bold;cursor:pointer;text-align:center;text-decoration:none;}
+.btn-cast-wvc{background:#7c3aed;color:#fff;}
+.btn-cast-copiar{background:#10b981;color:#052e16;}
+.btn-cast-fechar{background:#334155;color:#fff;margin-bottom:0;}
 </style>
 </head>
 <body>
@@ -56,6 +70,21 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
   <div class="rodape-tv">
     <div>▲▼ Canais • ◄► Categorias • OK Tela Cheia • 0-9 Número</div>
     <div class="rodape-cod" id="rodapeCodControle">Controle no celular (/controle): Cód. ------</div>
+    <div class="acoes-tv-bar">
+      <button type="button" id="btnModoEconomicoTv" class="btn-tv-mini ativo" onclick="alternarModoEconomicoTv()">⚡ Anti-Trava 720p: ON</button>
+      <button type="button" id="btnAbrirCastM3uTv" class="btn-tv-mini cast" onclick="abrirModalCastM3uTv()">📡 Cast / Lista M3U</button>
+    </div>
+  </div>
+</div>
+<div id="modalCastM3uTv">
+  <div class="box-cast-tv">
+    <h3>📡 TV Antiga: Transmitir &amp; Lista M3U</h3>
+    <p>Se sua Smart TV for antiga (Samsung/LG 2013–2017) e travar no navegador, use uma das 2 opções abaixo sem cabos:</p>
+    <a id="linkWvcCastTv" href="#" class="btn-cast-acao btn-cast-wvc" onclick="abrirWebVideoCasterTv(event)">📲 Jogar Canal Atual p/ TV (Web Video Caster)</a>
+    <p style="margin-top:4px;margin-bottom:6px;">Ou cole este link da nossa <strong>Lista M3U Inteligente</strong> no app <strong>SS IPTV</strong>, <strong>Smart IPTV</strong> ou <strong>OttPlayer</strong> da sua TV:</p>
+    <input type="text" id="inputListaM3uTv" class="input-m3u-tv" readonly value="">
+    <button type="button" id="btnCopiarM3uTv" class="btn-cast-acao btn-cast-copiar" onclick="copiarListaM3uTv()">📋 Copiar Link da Lista M3U</button>
+    <button type="button" class="btn-cast-acao btn-cast-fechar" onclick="fecharModalCastM3uTv()">Fechar</button>
   </div>
 </div>
 <script>
@@ -91,6 +120,10 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
   var controlePareadoAte = 0;
   var timerControleNuvem = null;
   var canalAtualObj = null;
+  var modoEconomicoTv = true;
+  var chaveVipAtivaTv = '';
+  var senhaVipAtivaTv = '';
+  var urlStreamAtualTv = '';
 
   try { codigoTv = (sessionStorage.getItem('cinepro_tv_code') || '').replace(/[^A-Z0-9_-]/g, ''); } catch (e) {}
   if (!codigoTv) {
@@ -268,6 +301,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
     }
 
     var streamUrl = resolverUrlStreamLeve(ch, linkEscolhido);
+    urlStreamAtualTv = linkEscolhido;
     destruirHls();
     var ehM3u8 = linkEscolhido.toLowerCase().indexOf('.m3u8') !== -1 || streamUrl.indexOf('workers.dev') !== -1;
 
@@ -286,9 +320,9 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
       hlsInst = new Hls({
         enableWorker: false,
         lowLatencyMode: false,
-        maxBufferLength: 8,
-        maxMaxBufferLength: 15,
-        backBufferLength: 6,
+        maxBufferLength: modoEconomicoTv ? 8 : 15,
+        maxMaxBufferLength: modoEconomicoTv ? 14 : 25,
+        backBufferLength: 0,
         capLevelToPlayerSize: true,
         startLevel: 0
       });
@@ -298,6 +332,16 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
       hlsInst.loadSource(streamUrl);
       hlsInst.attachMedia(videoEl);
       hlsInst.on(Hls.Events.MANIFEST_PARSED, function () {
+        if (modoEconomicoTv && hlsInst && hlsInst.levels && hlsInst.levels.length > 1) {
+          var melhor720 = -1;
+          for (var lv = 0; lv < hlsInst.levels.length; lv++) {
+            var alt = hlsInst.levels[lv].height || 0;
+            if (alt > 0 && alt <= 720) {
+              melhor720 = lv;
+            }
+          }
+          hlsInst.autoLevelCapping = (melhor720 >= 0) ? melhor720 : 0;
+        }
         tocarVideo();
       });
     } else {
@@ -449,6 +493,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
           }
         }
         try { localStorage.setItem('cinepro_vip_key', chaveVip); } catch (e) {}
+        chaveVipAtivaTv = chaveVip;
         seloEl.textContent = '👑 ' + todos.length + ' Canais';
         aplicarCategoria(catIdx);
       }
@@ -628,6 +673,7 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
       iniciarControleNuvem();
 
       if (uParam && sParam) {
+        senhaVipAtivaTv = sParam;
         httpPostJson('./api/cinepro/login', { usuario: uParam.toLowerCase(), senha: sParam }, function (errL, resL) {
           if (!errL && resL && resL.ok) carregarVipComChave(resL.usuario);
         });
@@ -636,6 +682,64 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
       }
     });
   }
+
+  function montarUrlListaM3uTv() {
+    var baseOrigem = window.location.origin || 'https://agente-whatsapp-jonas.onrender.com';
+    var urlM3u = baseOrigem + '/lista.m3u';
+    if (chaveVipAtivaTv) {
+      urlM3u += '?u=' + encodeURIComponent(chaveVipAtivaTv);
+      if (senhaVipAtivaTv) urlM3u += '&s=' + encodeURIComponent(senhaVipAtivaTv);
+    }
+    return urlM3u;
+  }
+
+  window.alternarModoEconomicoTv = function () {
+    modoEconomicoTv = !modoEconomicoTv;
+    var btnEco = document.getElementById('btnModoEconomicoTv');
+    if (btnEco) {
+      btnEco.textContent = modoEconomicoTv ? '⚡ Anti-Trava 720p: ON' : '⚡ Anti-Trava 720p: OFF';
+      btnEco.className = modoEconomicoTv ? 'btn-tv-mini ativo' : 'btn-tv-mini';
+    }
+    if (canalAtualObj) sintonizar(canalAtualObj);
+  };
+
+  window.abrirModalCastM3uTv = function () {
+    var modalEl = document.getElementById('modalCastM3uTv');
+    var inputEl = document.getElementById('inputListaM3uTv');
+    var btnCop = document.getElementById('btnCopiarM3uTv');
+    if (inputEl) inputEl.value = montarUrlListaM3uTv();
+    if (btnCop) btnCop.textContent = '📋 Copiar Link da Lista M3U';
+    if (modalEl) modalEl.className = 'aberto';
+  };
+
+  window.fecharModalCastM3uTv = function () {
+    var modalEl = document.getElementById('modalCastM3uTv');
+    if (modalEl) modalEl.className = '';
+  };
+
+  window.abrirWebVideoCasterTv = function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var alvo = urlStreamAtualTv || montarUrlListaM3uTv();
+    window.location.href = 'wvc-x-callback://open?url=' + encodeURIComponent(alvo);
+  };
+
+  window.copiarListaM3uTv = function () {
+    var inputEl = document.getElementById('inputListaM3uTv');
+    var btnCop = document.getElementById('btnCopiarM3uTv');
+    if (!inputEl) return;
+    inputEl.select();
+    try {
+      if (document.execCommand('copy')) {
+        if (btnCop) btnCop.textContent = '✅ Link M3U Copiado!';
+        return;
+      }
+    } catch (e) {}
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inputEl.value).then(function () {
+        if (btnCop) btnCop.textContent = '✅ Link M3U Copiado!';
+      });
+    }
+  };
 
   iniciarTv();
 })();

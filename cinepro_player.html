@@ -215,6 +215,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                     <button type="button" id="btnCinemaMode" title="Atalho: Tecla C">🎬 Modo Cinema (Tecla C)</button>
                     <button type="button" id="btnMosaicHeader" onclick="fecharPopoversMenus(); abrirModoMosaico(2)">⊞ Modo Mosaico (2/4 Telas)</button>
                     <button type="button" onclick="fecharPopoversMenus(); window.location.href='./tv.html'">📺 Modo TV Samsung Leve</button>
+                    <button type="button" onclick="fecharPopoversMenus(); abrirAuxiliarTvAntiga()">📡 Jogar p/ TV Antiga (Cast / M3U)</button>
                     <button type="button" id="btnAddChannelHeader" onclick="fecharPopoversMenus(); abrirModalMeusCanais()">➕ Meu Canal / Lista M3U</button>
                     <button type="button" id="btnAspectHeader" title="Ajustar proporção (Tecla A)">📐 <span id="aspectHeaderLabel">16:9 Cinema</span></button>
                     <button type="button" id="btnKeyHelp" title="Ver atalhos (Tecla H)">⌨️ Atalhos do Teclado</button>
@@ -3868,6 +3869,60 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
         setInterval(verificarTempo, 1000);
         verificarTempo();
       })();
+    </script>
+    <div id="modalAuxiliarTvAntiga" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.86); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+      <div style="width:100%; max-width:440px; background:#141820; border:1px solid #334155; border-radius:14px; padding:18px; color:#f8fafc; box-shadow:0 20px 50px rgba(0,0,0,0.65);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:16px;">📡 Jogar p/ TV Antiga &amp; Lista M3U</strong>
+          <button type="button" onclick="fecharAuxiliarTvAntiga()" style="background:#1e293b; color:#cbd5e1; border:1px solid #334155; border-radius:8px; padding:4px 10px; cursor:pointer;">✕</button>
+        </div>
+        <p style="font-size:13px; color:#94a3b8; line-height:1.45; margin-bottom:12px;">Tem Smart TV antiga (Samsung/LG 2013–2017) que trava no navegador? Use uma das opções abaixo sem cabos:</p>
+        <button type="button" onclick="abrirWebVideoCasterPlayer()" style="width:100%; padding:11px; border:none; border-radius:9px; background:#7c3aed; color:#fff; font-weight:700; cursor:pointer; margin-bottom:10px;">📲 Transmitir Canal Atual (Web Video Caster / DLNA)</button>
+        <button type="button" onclick="window.location.href='./tv.html'" style="width:100%; padding:10px; border:1px solid #334155; border-radius:9px; background:#1e293b; color:#e2e8f0; font-weight:700; cursor:pointer; margin-bottom:12px;">⚡ Abrir Modo Smart TV Leve Anti-Trava</button>
+        <div style="font-size:12px; color:#cbd5e1; margin-bottom:6px;">📋 <strong>Lista M3U Inteligente</strong> (para SS IPTV / Smart IPTV / OttPlayer):</div>
+        <input id="inputM3uAuxiliarPlayer" type="text" readonly style="width:100%; padding:9px; border-radius:8px; border:1px solid #334155; background:#0b0f17; color:#6ee7b7; font-size:12px; font-family:monospace; margin-bottom:8px;">
+        <button type="button" id="btnCopiarM3uPlayer" onclick="copiarLinkM3uPlayer()" style="width:100%; padding:10px; border:none; border-radius:9px; background:#10b981; color:#052e16; font-weight:700; cursor:pointer;">📋 Copiar Link da Lista M3U</button>
+      </div>
+    </div>
+    <script>
+      function obterUrlM3uPlayer() {
+        const origem = window.location.origin || 'https://agente-whatsapp-jonas.onrender.com';
+        let chave = '';
+        try {
+          const rawAss = localStorage.getItem('cinepro_assinatura_ativa');
+          if (rawAss) {
+            const p = JSON.parse(rawAss);
+            if (p && p.usuario) chave = p.usuario;
+          }
+          if (!chave) chave = localStorage.getItem('cinepro_vip_key') || '';
+        } catch (_) {}
+        return chave ? `${origem}/lista.m3u?chave=${encodeURIComponent(chave)}` : `${origem}/lista.m3u`;
+      }
+      window.abrirAuxiliarTvAntiga = function () {
+        const modal = document.getElementById('modalAuxiliarTvAntiga');
+        const input = document.getElementById('inputM3uAuxiliarPlayer');
+        const btn = document.getElementById('btnCopiarM3uPlayer');
+        if (input) input.value = obterUrlM3uPlayer();
+        if (btn) btn.textContent = '📋 Copiar Link da Lista M3U';
+        if (modal) modal.style.display = 'flex';
+      };
+      window.fecharAuxiliarTvAntiga = function () {
+        const modal = document.getElementById('modalAuxiliarTvAntiga');
+        if (modal) modal.style.display = 'none';
+      };
+      window.copiarLinkM3uPlayer = function () {
+        const input = document.getElementById('inputM3uAuxiliarPlayer');
+        const btn = document.getElementById('btnCopiarM3uPlayer');
+        if (!input) return;
+        input.select();
+        try { navigator.clipboard.writeText(input.value); } catch (_) { try { document.execCommand('copy'); } catch (__) {} }
+        if (btn) btn.textContent = '✅ Link M3U Copiado!';
+      };
+      window.abrirWebVideoCasterPlayer = function () {
+        const c = (typeof TODOS_CANAIS !== 'undefined' && typeof canalAtualIndex !== 'undefined') ? TODOS_CANAIS[canalAtualIndex] : null;
+        const urlAlvo = (c && c.url) ? c.url : obterUrlM3uPlayer();
+        window.location.href = 'wvc-x-callback://open?url=' + encodeURIComponent(urlAlvo);
+      };
     </script>
 </body>
 </html>
