@@ -417,18 +417,32 @@ def registrar_comprovante_usado(chave_unica, telefone, valor):
 
 
 def _sanitizar_fala_publica(baloes):
-    """Garante zero exposição pessoal de nome e zero tom agressivo/expulsivo nas falas ao cliente."""
+    """Garante zero exposição pessoal de nome e zero tom agressivo/expulsivo nas falas ao cliente, preservando 100% das URLs."""
     saida = []
+    padrao_url = re.compile(
+        r"(https?://\S+|agente-whatsapp-jonas\.onrender\.com\S*|jonasskynet\.workers\.dev\S*)",
+        flags=re.I,
+    )
     for b in (baloes or []):
         txt = str(b or "").strip()
         if not txt:
             continue
+        txt = re.sub(r"agente-whatsapp-nossa\s+equipe\.onrender\.com", "agente-whatsapp-jonas.onrender.com", txt, flags=re.I)
+        urls_protegidas = []
+
+        def _guardar_url(m):
+            urls_protegidas.append(m.group(0))
+            return f"__URL_PROTEGIDA_{len(urls_protegidas) - 1}__"
+
+        txt = padrao_url.sub(_guardar_url, txt)
         txt = re.sub(r"\bJonas\s+Tech\s+Solutions\b", "Central CinePro TV & Rádios", txt, flags=re.I)
         txt = re.sub(r"\bJonas\s+Tech\b", "Central CinePro", txt, flags=re.I)
         txt = re.sub(r"\bJonas\s+Mendon[cç]a\b", "nosso recebedor oficial", txt, flags=re.I)
         txt = re.sub(r"\b(?:para\s+o|pro|do|com\s+o|ao)\s+Jonas\b", "à nossa supervisão", txt, flags=re.I)
         txt = re.sub(r"\bo\s+Jonas\b", "nossa supervisão", txt, flags=re.I)
-        txt = re.sub(r"\bJonas\b", "nossa equipe", txt, flags=re.I)
+        txt = re.sub(r"(?<![-\w/.])Jonas(?![-\w/.])", "nossa equipe", txt, flags=re.I)
+        for idx_u, url_orig in enumerate(urls_protegidas):
+            txt = txt.replace(f"__URL_PROTEGIDA_{idx_u}__", url_orig)
         saida.append(txt)
     return saida
 

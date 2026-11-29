@@ -532,7 +532,8 @@
     }
 
     function formatarTextoComLinks(txt) {
-      const seguro = escaparHtml(txt);
+      const corrigido = String(txt || '').replace(/agente-whatsapp-nossa\s+equipe\.onrender\.com/gi, 'agente-whatsapp-jonas.onrender.com');
+      const seguro = escaparHtml(corrigido);
       return seguro.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
         return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
       });
