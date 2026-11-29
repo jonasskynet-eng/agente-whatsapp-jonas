@@ -1621,6 +1621,8 @@ def negociar_gerente_marcos(pnome, nome, telefone, mensagem, texto_sem_acento, l
             "• *6 Meses:* *R$ 130,00* (R$ 21,67/mês • economiza R$ 50)\n"
             "• *8 Meses:* *R$ 160,00* (R$ 20,00/mês • economiza R$ 80)\n"
             "• *12 Meses (1 Ano):* *R$ 220,00* (R$ 18,33/mês • economiza R$ 140!)\n\n"
+            "💳 Você também pode ver todos os planos e gerar o QR Code PIX direto aqui:\n"
+            "https://agente-whatsapp-jonas.onrender.com/planos\n\n"
             "Depois que fecharmos o valor aqui e você fizer o PIX, a *Camila* já valida seu print e libera sua lista VIP completa na hora! Qual plano quer negociar?"
         )
     ]
@@ -2078,6 +2080,7 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
                     f"Funciona assim{virgula_nome}: os *200 canais livres + 40 rádios* já são totalmente gratuitos no nosso link!",
                     (
                         f"Agora, se você quiser o *Pacote Completo (TV Lista VIP + Aplicativo de Rádios PRO)*, o plano mensal de tabela comigo é *R$ 30,00 por mês* (ou você pode pedir *teste 2h* para testar antes).\n\n"
+                        f"💳 Você pode ver todos os planos e gerar o PIX direto aqui: https://agente-whatsapp-jonas.onrender.com/planos\n\n"
                         "Se quiser ver descontos para *2, 3, 4, 6, 8 ou 12 meses*, me avisa que eu chamo o *Gerente Marcos* na hora!"
                     )
                 ]

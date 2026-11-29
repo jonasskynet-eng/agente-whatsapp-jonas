@@ -205,7 +205,8 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
         </div>
 
         <div class="header-controls">
-            <button type="button" id="btnModoComercial" class="btn-ui" onclick="acaoBotaoModoComercial()" style="background:rgba(245,158,11,0.16); border-color:rgba(245,158,11,0.5); color:#fde68a;" title="Entrar ou exibir canais VIP">🔑 Liberar VIP</button>
+            <a href="./planos" target="_blank" class="btn-ui" style="background:linear-gradient(135deg, #10b981 0%, #059669 100%); color:#fff; border:none; font-weight:800; text-decoration:none; box-shadow:0 0 12px rgba(16,185,129,0.35);" title="Ver Planos e Assinar via PIX">💎 Planos VIP</a>
+            <button type="button" id="btnModoComercial" class="btn-ui" onclick="acaoBotaoModoComercial()" style="background:rgba(245,158,11,0.16); border-color:rgba(245,158,11,0.5); color:#fde68a;" title="Já sou assinante: Entrar com Usuário e Senha">🔑 Entrar</button>
             <button type="button" id="btnNetflixCatalog" class="btn-ui btn-netflix-catalog" onclick="abrirCatalogoNetflix()" title="Explorar canais por fileiras estilo Netflix">🎬 Catálogo</button>
             <button id="btnQrRemote" class="btn-ui" style="background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7;" title="Controlar pelo Celular">📱 Controle</button>
             <div class="more-menu-wrap">
@@ -306,6 +307,9 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                 </div>
 
                 <div class="player-actions" style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                    <a href="./planos" target="_blank" rel="noopener" class="icon-btn-text" id="btnPlanosDock" title="Ver Planos e Assinar via PIX" style="border-color:rgba(16,185,129,0.5); color:#6ee7b7; background:rgba(16,185,129,0.15); text-decoration:none;">
+                        <span>💎</span> <span>Planos</span>
+                    </a>
                     <button type="button" class="icon-btn-text" id="btnNetflixDock" onclick="abrirCatalogoNetflix()" style="display:none;" title="Abrir Catálogo Estilo Netflix">
                         <span>🎬</span> <span>Catálogo</span>
                     </button>
@@ -3647,7 +3651,8 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
       <span class="timer-live-dot"></span>
       <span id="labelStatusAssinatura">📺 TV Aberta Gratuita:</span>
       <span id="relogioRegressivo" class="timer-clock">200 Canais</span>
-      <button id="btnAbrirLoginAssinante" type="button" onclick="abrirModalLoginAssinante()" style="background:#10b981; color:#051b13; border:none; border-radius:14px; padding:2px 10px; font-size:11px; font-weight:800; cursor:pointer; margin-left:4px;">🔐 Entrar</button>
+      <a href="./planos" target="_blank" rel="noopener" style="background:linear-gradient(135deg, #10b981, #059669); color:#fff; border-radius:14px; padding:3px 10px; font-size:11px; font-weight:800; text-decoration:none; margin-left:6px; box-shadow:0 0 10px rgba(16,185,129,0.3);">💎 Planos &amp; PIX</a>
+      <button id="btnAbrirLoginAssinante" type="button" onclick="abrirModalLoginAssinante()" style="background:#1e293b; border:1px solid #334155; color:#cbd5e1; border-radius:14px; padding:2px 9px; font-size:11px; font-weight:700; cursor:pointer; margin-left:4px;">🔐 Entrar</button>
     </div>
 
     <!-- MODAL LOGIN ASSINANTE 30 DIAS -->
@@ -3670,6 +3675,12 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
           <button type="button" class="btn-modal-continuar" onclick="fecharModalLoginAssinante()">
             Fechar
           </button>
+        </div>
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08); text-align:center;">
+          <span style="font-size:12px; color:#94a3b8;">Ainda não tem cadastro VIP?</span>
+          <a href="./planos" target="_blank" rel="noopener" style="display:block; margin-top:8px; padding:10px; border-radius:9px; background:linear-gradient(135deg, #10b981, #059669); color:#fff; font-weight:800; text-decoration:none; font-size:13px; box-shadow:0 0 12px rgba(16,185,129,0.3);">
+            💳 Ver Planos &amp; Gerar PIX Imediato
+          </a>
         </div>
       </div>
     </div>
@@ -3713,9 +3724,12 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
             </button>
           </div>
         </div>
-        <div class="modal-teste-btns">
-          <a href="/atendimento" target="_blank" rel="noopener" class="btn-modal-sim" style="font-size:15px; padding:15px;">
-            🤖 Liberar Acesso Mensal no Chat Online 24h
+        <div class="modal-teste-btns" style="display:flex; flex-direction:column; gap:8px;">
+          <a href="./planos" target="_blank" rel="noopener" class="btn-modal-sim" style="font-size:14px; padding:13px; background:linear-gradient(135deg, #10b981, #059669); text-align:center; text-decoration:none; box-shadow:0 0 14px rgba(16,185,129,0.35);">
+            💳 Ver Planos &amp; Gerar PIX Imediato
+          </a>
+          <a href="/atendimento" target="_blank" rel="noopener" class="btn-modal-continuar" style="font-size:13px; padding:11px; text-align:center; text-decoration:none; background:rgba(255,255,255,0.06); color:#cbd5e1;">
+            🤖 Falar com Suporte no Chat Online 24h
           </a>
         </div>
       </div>
