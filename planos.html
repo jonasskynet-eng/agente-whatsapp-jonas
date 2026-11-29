@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#060913">
+  <link rel="icon" type="image/svg+xml" href="./cinepro-icon.svg">
+  <link rel="manifest" href="/manifest.json">
+  <title>CinePro TV &amp; Rádios • Planos Oficiais &amp; Ativação VIP</title>
+  <style>
+    :root {
+      --bg-base: #060913;
+      --bg-surface: #0f172a;
+      --bg-card: #141e33;
+      --bg-card-hover: #1e2c46;
+      --primary: #e50914;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+      --border-glow: rgba(16, 185, 129, 0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg-base); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: rgba(15, 23, 42, 0.95); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 30; backdrop-filter: blur(8px); }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand-logo { width: 34px; height: 34px; background: linear-gradient(135deg, #e50914, #b91c1c); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; color: #fff; }
+    .brand-title { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -0.3px; }
+    .brand-title span { color: #e50914; }
+    .header-btns { display: flex; gap: 8px; }
+    .btn-top { padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; transition: all 0.2s; }
+    .btn-top-tv { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .btn-top-chat { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    main { flex: 1; max-width: 1040px; width: 100%; margin: 0 auto; padding: 24px 16px 40px; }
+    .hero { text-align: center; margin-bottom: 28px; }
+    .hero-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(229, 9, 20, 0.14); border: 1px solid rgba(229, 9, 20, 0.4); color: #fca5a5; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+    .hero h1 { font-size: clamp(24px, 4vw, 36px); font-weight: 900; line-height: 1.2; margin-bottom: 10px; color: #fff; }
+    .hero p { font-size: clamp(13px, 2vw, 15px); color: var(--text-muted); max-width: 620px; margin: 0 auto; line-height: 1.5; }
+
+    .grid-planos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 30px; }
+    .card-plano { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; position: relative; transition: all 0.25s ease; cursor: pointer; }
+    .card-plano:hover { transform: translateY(-3px); border-color: rgba(16, 185, 129, 0.5); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); }
+    .card-plano.popular { border: 2px solid #10b981; background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, #0f172a 100%); }
+    .card-plano.anual { border: 2px solid #f59e0b; background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, #0f172a 100%); }
+    .tag-destaque { position: absolute; top: -11px; right: 16px; background: #10b981; color: #064e3b; font-size: 10px; font-weight: 900; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .tag-destaque.ouro { background: #f59e0b; color: #78350f; }
+
+    .plano-header { margin-bottom: 14px; }
+    .plano-nome { font-size: 17px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+    .plano-sub { font-size: 12px; color: var(--text-muted); }
+    .plano-preco-box { display: flex; align-items: baseline; gap: 6px; margin: 12px 0 6px; }
+    .plano-moeda { font-size: 16px; font-weight: 700; color: #cbd5e1; }
+    .plano-valor { font-size: 34px; font-weight: 900; color: #fff; }
+    .plano-periodo { font-size: 12px; color: var(--text-muted); }
+    .plano-economia { font-size: 11.5px; font-weight: 800; color: #4ade80; background: rgba(16, 185, 129, 0.12); padding: 3px 8px; border-radius: 6px; display: inline-block; margin-bottom: 12px; }
+
+    .plano-beneficios { list-style: none; margin-bottom: 20px; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: #cbd5e1; }
+    .plano-beneficios li { display: flex; align-items: center; gap: 7px; }
+    .plano-beneficios li span { color: #10b981; font-weight: bold; }
+
+    .btn-escolher { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; transition: all 0.2s; text-align: center; background: #1e293b; color: #fff; }
+    .btn-escolher:hover { background: #334155; }
+    .card-plano.popular .btn-escolher { background: #10b981; color: #022c22; }
+    .card-plano.popular .btn-escolher:hover { background: #34d399; }
+    .card-plano.anual .btn-escolher { background: #f59e0b; color: #451a03; }
+    .card-plano.anual .btn-escolher:hover { background: #fbbf24; }
+
+    /* Modal / Painel de Pagamento PIX */
+    #painelCheckout { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88); z-index: 50; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(6px); }
+    #painelCheckout.ativo { display: flex; }
+    .box-checkout { background: #0f172a; border: 2px solid #10b981; border-radius: 16px; width: 100%; max-width: 460px; padding: 22px; color: #fff; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7); max-height: 90vh; overflow-y: auto; }
+    .box-checkout-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .box-checkout-top h3 { font-size: 18px; font-weight: 800; }
+    .btn-fechar-modal { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+    .resumo-plano-box { background: #141e33; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .qr-container { background: #fff; padding: 12px; border-radius: 12px; width: 200px; height: 200px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; }
+    .qr-container img { width: 100%; height: 100%; object-fit: contain; }
+    .copia-cola-box { margin-bottom: 16px; }
+    .copia-cola-box label { font-size: 11px; font-weight: 700; color: #94a3b8; display: block; margin-bottom: 6px; }
+    .input-pix-copia { width: 100%; padding: 10px; background: #060913; border: 1px solid #334155; border-radius: 8px; color: #6ee7b7; font-family: monospace; font-size: 11px; outline: none; margin-bottom: 8px; }
+    .btn-copiar-pix { width: 100%; padding: 12px; background: #10b981; color: #022c22; font-weight: 800; font-size: 13px; border: none; border-radius: 9px; cursor: pointer; transition: all 0.2s; margin-bottom: 10px; }
+    .btn-copiar-pix:hover { background: #34d399; }
+    .btn-confirmar-chat { display: block; width: 100%; padding: 12px; background: #3b82f6; color: #fff; font-weight: 800; font-size: 13px; border: none; border-radius: 9px; cursor: pointer; text-align: center; text-decoration: none; margin-bottom: 10px; }
+    .btn-confirmar-chat:hover { background: #60a5fa; }
+    .instrucoes-pix { font-size: 11.5px; color: #94a3b8; line-height: 1.5; background: #141e33; padding: 10px; border-radius: 8px; }
+
+    footer { border-top: 1px solid var(--border); padding: 18px; text-align: center; font-size: 12px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="./tv" class="brand">
+      <div class="brand-logo">▶</div>
+      <div class="brand-title">CINE<span>PRO</span> TV</div>
+    </a>
+    <div class="header-btns">
+      <a href="./tv" class="btn-top btn-top-tv">📺 Assistir TV</a>
+      <a href="./atendimento" class="btn-top btn-top-chat">🤖 Chat 24h</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="hero-badge">⚡ Ativação Imediata via PIX</div>
+      <h1>Escolha seu Plano CinePro VIP</h1>
+      <p>Acesso instantâneo a <strong>1.602 canais em Full HD</strong>, filmes, séries, esportes ao vivo e 40 rádios com áudio puro em qualquer Smart TV, TV Box, celular ou computador.</p>
+    </div>
+
+    <div class="grid-planos" id="gridPlanos">
+      <!-- 1 MÊS -->
+      <div class="card-plano" onclick="selecionarPlano('1 Mês (Mensal)', 30.0, 30)">
+        <div class="plano-header">
+          <div class="plano-nome">1 Mês (Mensal)</div>
+          <div class="plano-sub">Ideal para experimentar o mês todo</div>
+          <div class="plano-preco-box">
+            <span class="plano-moeda">R$</span>
+            <span class="plano-valor">30</span>
+            <span class="plano-periodo">/mês</span>
+          </div>
+          <div class="plano-economia" style="background:transparent; color:#94a3b8;">Tabela Oficial</div>
+        </div>
+        <ul class="plano-beneficios">
+          <li><span>✓</span> 1.602 Canais + Rádios Liberados</li>
+          <li><span>✓</span> Sem fidelidade, cancele quando quiser</li>
+          <li><span>✓</span> Suporte Técnico Autônomo com o Lucas</li>
+        </ul>
+        <button type="button" class="btn-escolher">Gerar PIX de R$ 30,00</button>
+      </div>
+
+      <!-- 2 MESES -->
+      <div class="card-plano" onclick="selecionarPlano('2 Meses (Bimestral)', 50.0, 60)">
+        <div class="plano-header">
+          <div class="plano-nome">2 Meses (Bimestral)</div>
+          <div class="plano-sub">Mais economia mês a mês</div>
+          <div class="plano-preco-box">
+            <span class="plano-moeda">R$</span>
+            <span class="plano-valor">50</span>
+            <span class="plano-periodo">total</span>
+          </div>
+          <div class="plano-economia">Sai R$ 25,00/mês • Economiza R$ 10</div>
+        </div>
+        <ul class="plano-beneficios">
+          <li><span>✓</span> 60 dias corridos de acesso total</li>
+          <li><span>✓</span> R$ 10,00 de desconto garantido</li>
+          <li><span>✓</span> 1 ou 2 telas no mesmo Wi-Fi</li>
+        </ul>
+        <button type="button" class="btn-escolher">Gerar PIX de R$ 50,00</button>
+      </div>
+
+      <!-- 3 MESES -->
+      <div class="card-plano" onclick="selecionarPlano('3 Meses (Trimestral)', 70.0, 90)">
+        <div class="plano-header">
+          <div class="plano-nome">3 Meses (Trimestral)</div>
+          <div class="plano-sub">Tranquilidade para a temporada</div>
+          <div class="plano-preco-box">
+            <span class="plano-moeda">R$</span>
+            <span class="plano-valor">70</span>
+            <span class="plano-periodo">total</span>
+          </div>
+          <div class="plano-economia">Sai R$ 23,33/mês • Economiza R$ 20</div>
+        </div>
+        <ul class="plano-beneficios">
+          <li><span>✓</span> 90 dias corridos liberados</li>
+          <li><span>✓</span> Grade VIP completa em Full HD</li>
+          <li><span>✓</span> Compatível com Smart TV Leve &amp; M3U</li>
+        </ul>
+        <button type="button" class="btn-escolher">Gerar PIX de R$ 70,00</button>
+      </div>
+
+      <!-- 4 MESES (POPULAR) -->
+      <div class="card-plano popular" onclick="selecionarPlano('4 Meses (Quadrimestral)', 90.0, 120)">
+        <div class="tag-destaque">⭐ Mais Escolhido</div>
+        <div class="plano-header">
+          <div class="plano-nome">4 Meses (Quadrimestral)</div>
+          <div class="plano-sub">Pague 3 meses e leve 4 completos!</div>
+          <div class="plano-preco-box">
+            <span class="plano-moeda">R$</span>
+            <span class="plano-valor">90</span>
+            <span class="plano-periodo">total</span>
+          </div>
+          <div class="plano-economia">Sai R$ 22,50/mês • 1 Mês Inteiro Grátis!</div>
+        </div>
+        <ul class="plano-beneficios">
+          <li><span>✓</span> 120 dias de sinal contínuo</li>
+          <li><span>✓</span> Economia real de R$ 30,00</li>
+          <li><span>✓</span> Prioridade no suporte técnico e rotas</li>
+        </ul>
+        <button type="button" class="btn-escolher">Gerar PIX de R$ 90,00</button>
+      </div>
+
+      <!-- 6 MESES -->
+      <div class="card-plano" onclick="selecionarPlano('6 Meses (Semestral)', 130.0, 180)">
+        <div class="plano-header">
+          <div class="plano-nome">6 Meses (Semestral)</div>
+          <div class="plano-sub">Meio ano de entretenimento</div>
+          <div class="plano-preco-box">
+            <span class="plano-moeda">R$</span>
+            <span class="plano-valor">130</span>
+            <span class="plano-periodo">total</span>
+          </div>
+          <div class="plano-economia">Sai R$ 21,67/mês • Economiza R$ 50</div>
+        </div>
+        <ul class="plano-beneficios">
+          <li><span>✓</span> 180 dias de diversão sem preocupação</li>
+          <li><span>✓</span> Mais de R$ 50,00 de desconto</li>
+          <li><span>✓</span> Acesso completo aos canais VIP e rádios</li>
+        </ul>
+        <button type="button" class="btn-escolher">Gerar PIX de R$ 130,00</button>
+      </div>
+
+      <!-- 8 MESES -->
+      <div class="card-plano" onclick="selecionarPlano('8 Meses (Especial)', 160.0, 240)">
+        <div class="plano-header">
+          <div class="plano-nome">8 Meses (Especial)</div>
+          <div class="plano-sub">Pacote estendido com super desconto</div>
+          <div class="plano-preco-box">
+            <span class="plano-moeda">R$</span>
+            <span class="plano-valor">160</span>
+            <span class="plano-periodo">total</span>
+          </div>
+          <div class="plano-economia">Sai R$ 20,00/mês • Economiza R$ 80</div>
+        </div>
+        <ul class="plano-beneficios">
+          <li><span>✓</span> 240 dias corridos de assinatura</li>
+          <li><span>✓</span> Apenas R$ 20,00 por mês</li>
+          <li><span>✓</span> Suporte VIP dedicado</li>
+        </ul>
+        <button type="button" class="btn-escolher">Gerar PIX de R$ 160,00</button>
+      </div>
+
+      <!-- 12 MESES (ANUAL) -->
+      <div class="card-plano anual" onclick="selecionarPlano('12 Meses (Anual 1 Ano)', 220.0, 365)">
+        <div class="tag-destaque ouro">👑 Máxima Economia</div>
+        <div class="plano-header">
+          <div class="plano-nome">12 Meses (Anual 1 Ano)</div>
+          <div class="plano-sub">Um ano inteiro de acesso sem renovar</div>
+          <div class="plano-preco-box">
+            <span class="plano-moeda">R$</span>
+            <span class="plano-valor">220</span>
+            <span class="plano-periodo">/ano</span>
+          </div>
+          <div class="plano-economia" style="color:#fcd34d; background:rgba(245,158,11,0.15);">Sai R$ 18,33/mês • Economiza R$ 140!</div>
+        </div>
+        <ul class="plano-beneficios">
+          <li><span>✓</span> 365 dias sem se preocupar com fatura</li>
+          <li><span>✓</span> Economia imbatível de R$ 140,00</li>
+          <li><span>✓</span> Lista VIP + Modo Leve TV Antiga + M3U</li>
+        </ul>
+        <button type="button" class="btn-escolher">Gerar PIX de R$ 220,00</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL CHECKOUT PIX -->
+  <div id="painelCheckout">
+    <div class="box-checkout">
+      <div class="box-checkout-top">
+        <h3 id="modalTituloPlano">Pagamento PIX</h3>
+        <button type="button" class="btn-fechar-modal" onclick="fecharCheckout()">✕</button>
+      </div>
+      <div class="resumo-plano-box">
+        <div>
+          <div style="font-size:12px; color:#94a3b8;">Plano Selecionado:</div>
+          <strong id="modalNomePlano" style="font-size:15px; color:#fff;">-</strong>
+        </div>
+        <div>
+          <div style="font-size:12px; color:#94a3b8;">Valor a Pagar:</div>
+          <strong id="modalValorPlano" style="font-size:20px; color:#10b981;">R$ 0,00</strong>
+        </div>
+      </div>
+
+      <div class="qr-container">
+        <img id="imgQrCodePix" src="" alt="QR Code PIX">
+      </div>
+
+      <div class="copia-cola-box">
+        <label>Chave Copia e Cola:</label>
+        <input type="text" id="inputPixCopia" class="input-pix-copia" readonly value="">
+        <button type="button" id="btnCopiarPix" class="btn-copiar-pix" onclick="copiarPix()">📋 Copiar Código PIX</button>
+      </div>
+
+      <a id="btnEnviarComprovanteChat" href="./atendimento" class="btn-confirmar-chat">💬 Enviar Comprovante para a Camila (Chat 24h)</a>
+
+      <div class="instrucoes-pix">
+        <strong>Como ativar:</strong><br>
+        1. Copie o código acima ou escaneie o QR Code no app do seu banco.<br>
+        2. Faça o pagamento do valor exato informado.<br>
+        3. Toque no botão acima para mandar o comprovante no chat — a <strong>Camila</strong> valida na hora e já libera seu usuário e senha!
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>CinePro TV &amp; Rádios • Central Digital 2026 • 100% na Nuvem</p>
+  </footer>
+
+  <script>
+    let planoSelecionado = null;
+
+    async function selecionarPlano(nome, valor, dias) {
+      planoSelecionado = { nome, valor, dias };
+      document.getElementById('modalTituloPlano').textContent = `Assinar ${nome}`;
+      document.getElementById('modalNomePlano').textContent = nome;
+      document.getElementById('modalValorPlano').textContent = `R$ ${valor.toFixed(2).replace('.', ',')}`;
+      document.getElementById('inputPixCopia').value = 'Gerando PIX...';
+      document.getElementById('imgQrCodePix').src = '';
+      document.getElementById('btnCopiarPix').textContent = '📋 Copiar Código PIX';
+      document.getElementById('painelCheckout').className = 'ativo';
+
+      try {
+        const resp = await fetch('./api/pix/gerar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ valor: valor })
+        });
+        const data = await resp.json();
+        if (data.payload_copia_cola) {
+          document.getElementById('inputPixCopia').value = data.payload_copia_cola;
+          document.getElementById('imgQrCodePix').src = data.qrcode_url;
+        }
+      } catch (err) {
+        document.getElementById('inputPixCopia').value = 'Erro ao gerar PIX. Fale no chat 24h.';
+      }
+
+      document.getElementById('btnEnviarComprovanteChat').href = `./atendimento?plano=${encodeURIComponent(valor)}`;
+    }
+
+    function fecharCheckout() {
+      document.getElementById('painelCheckout').className = '';
+    }
+
+    function copiarPix() {
+      const input = document.getElementById('inputPixCopia');
+      const btn = document.getElementById('btnCopiarPix');
+      if (!input || !input.value) return;
+      input.select();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(input.value);
+        } else {
+          document.execCommand('copy');
+        }
+        btn.textContent = '✅ Código PIX Copiado!';
+        setTimeout(() => { btn.textContent = '📋 Copiar Código PIX'; }, 3000);
+      } catch (e) {}
+    }
+  </script>
+</body>
+</html>

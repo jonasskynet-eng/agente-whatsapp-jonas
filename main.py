@@ -19,6 +19,7 @@ import math
 import os
 import random
 import re
+import smtplib
 import ssl
 import threading
 import time
@@ -27,6 +28,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from functools import wraps
 from flask import Flask, request, jsonify
 from pymongo.mongo_client import MongoClient
@@ -85,6 +88,7 @@ try:
     auditoria_col = db["auditoria_agentes"]
     col_custos_escala = db["custos_operacionais_ecossistema"]
     col_metas_escala = db["plano_escala_metas"]
+    col_fila_emails = db["fila_emails_pendentes"]
     print("[NUVEM] Conexão com MongoDB Atlas validada com sucesso!")
 except Exception as e:
     print(f"[ERRO MONGODB NUVEM] {e}")
@@ -97,6 +101,7 @@ except Exception as e:
     auditoria_col = None
     col_custos_escala = None
     col_metas_escala = None
+    col_fila_emails = None
     vendas_pdv_col = None
     col_vendas = None
     col_produtos = None
@@ -214,6 +219,157 @@ def registrar_evento_email(tipo, cliente, telefone, valor=0.0, descricao="", sup
         })
     except Exception as e:
         print(f"[ERRO EVENTO EMAIL]: {e}")
+
+
+EMAIL_DESTINO_JONAS = os.getenv("EMAIL_DESTINO_JONAS", "jonas.skynet@gmail.com")
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASS = os.getenv("SMTP_PASS", "")
+
+
+def enviar_email_jonas(assunto: str, corpo_html: str, tipo_agente: str = "SISTEMA", dados_extras: dict = None):
+    """Dispara e-mail profissional para jonas.skynet@gmail.com em segundo plano (0ms impacto no cliente)."""
+    agora = agora_brasilia()
+    doc_evento = {
+        "id_email": f"MAIL-{int(datetime.utcnow().timestamp() * 1000)}-{random.randint(100, 999)}",
+        "tipo": tipo_agente,
+        "assunto": assunto,
+        "destinatario": EMAIL_DESTINO_JONAS,
+        "enviado_em": agora.strftime("%d/%m/%Y às %H:%M:%S"),
+        "sucesso": False,
+        "erro": "",
+        "dados": dados_extras or {}
+    }
+
+    def _tarefa_envio():
+        sucesso = False
+        erro_msg = ""
+        if SMTP_USER and SMTP_PASS:
+            try:
+                msg = MIMEMultipart("alternative")
+                msg["Subject"] = assunto
+                msg["From"] = f"Central CinePro <{SMTP_USER}>"
+                msg["To"] = EMAIL_DESTINO_JONAS
+                msg.attach(MIMEText(corpo_html, "html", "utf-8"))
+                with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=12) as s:
+                    s.starttls()
+                    s.login(SMTP_USER, SMTP_PASS)
+                    s.send_message(msg)
+                sucesso = True
+            except Exception as e:
+                erro_msg = str(e)
+                print(f"[ERRO SMTP JONAS]: {e}")
+        else:
+            erro_msg = "Aguardando configuração de SMTP_USER/PASS; registrado no MongoDB Atlas."
+
+        doc_evento["sucesso"] = sucesso
+        doc_evento["erro"] = erro_msg
+        if col_fila_emails is not None:
+            try:
+                col_fila_emails.insert_one(doc_evento)
+            except Exception:
+                pass
+
+    threading.Thread(target=_tarefa_envio, daemon=True).start()
+
+
+def notificar_email_camila_venda(cliente, telefone, valor, plano, usuario, validade):
+    assunto = f"💰 [Camila] PIX Confirmado R$ {float(valor or 0):.2f} • {cliente} ({plano})"
+    corpo = f"""
+    <div style="font-family: Arial, sans-serif; background:#0b0f17; color:#f8fafc; padding:20px; border-radius:10px; max-width:600px; margin:auto;">
+      <h2 style="color:#10b981; border-bottom:2px solid #10b981; padding-bottom:8px;">✅ Pagamento Confirmado pela Camila</h2>
+      <p style="font-size:15px;">A Validadora Camila acabou de confirmar o pagamento de um cliente:</p>
+      <ul style="font-size:14px; line-height:1.8;">
+        <li><strong>Cliente:</strong> {cliente}</li>
+        <li><strong>Telefone / WhatsApp:</strong> {telefone}</li>
+        <li><strong>Valor Recebido:</strong> <span style="color:#4ade80; font-size:16px; font-weight:bold;">R$ {float(valor or 0):.2f}</span></li>
+        <li><strong>Plano Ativado:</strong> {plano}</li>
+        <li><strong>Usuário Gerado:</strong> <code>{usuario}</code></li>
+        <li><strong>Válido até:</strong> {validade}</li>
+      </ul>
+      <p style="font-size:12px; color:#94a3b8; margin-top:20px;">CinePro TV &amp; Rádios • Notificação Automática para Jonas</p>
+    </div>
+    """
+    enviar_email_jonas(assunto, corpo, "CAMILA_VENDA", {"cliente": cliente, "telefone": telefone, "valor": valor, "plano": plano})
+
+
+def notificar_email_camila_analise(cliente, telefone, valor, texto_comprovante, foto_url=""):
+    assunto = f"⚠️ [Camila] Comprovante para Conferir • {cliente} (R$ {float(valor or 0):.2f})"
+    img_tag = f'<p><a href="{foto_url}" target="_blank" style="color:#38bdf8;">Visualizar Imagem do Comprovante</a></p>' if foto_url else ""
+    corpo = f"""
+    <div style="font-family: Arial, sans-serif; background:#0b0f17; color:#f8fafc; padding:20px; border-radius:10px; max-width:600px; margin:auto;">
+      <h2 style="color:#f59e0b; border-bottom:2px solid #f59e0b; padding-bottom:8px;">⚠️ Comprovante para Conferência Manual</h2>
+      <p style="font-size:15px;">A Camila recebeu um comprovante com dados que requerem confirmação:</p>
+      <ul style="font-size:14px; line-height:1.8;">
+        <li><strong>Cliente:</strong> {cliente}</li>
+        <li><strong>Telefone:</strong> {telefone}</li>
+        <li><strong>Valor Esperado:</strong> R$ {float(valor or 0):.2f}</li>
+        <li><strong>Texto do Comprovante (OCR):</strong> <em>{texto_comprovante[:200]}</em></li>
+      </ul>
+      {img_tag}
+      <p style="font-size:13px; color:#cbd5e1;">Para liberar pelo WhatsApp, envie: <code>#liberar {telefone}</code></p>
+    </div>
+    """
+    enviar_email_jonas(assunto, corpo, "CAMILA_ANALISE", {"cliente": cliente, "telefone": telefone, "valor": valor})
+
+
+def notificar_email_camila_limitacao(cliente, telefone, relato, motivo_tecnico):
+    assunto = f"🚨 [Camila/Lucas] Perda de Venda por Limitação Técnica • {cliente}"
+    corpo = f"""
+    <div style="font-family: Arial, sans-serif; background:#0b0f17; color:#f8fafc; padding:20px; border-radius:10px; max-width:600px; margin:auto;">
+      <h2 style="color:#ef4444; border-bottom:2px solid #ef4444; padding-bottom:8px;">🚨 Cliente com Dificuldade / Limitação Técnica</h2>
+      <p style="font-size:15px;">O atendimento não converteu imediatamente por uma limitação técnica no aparelho do cliente:</p>
+      <ul style="font-size:14px; line-height:1.8;">
+        <li><strong>Cliente:</strong> {cliente}</li>
+        <li><strong>Telefone:</strong> {telefone}</li>
+        <li><strong>Motivo Técnico:</strong> <span style="color:#f87171;">{motivo_tecnico}</span></li>
+        <li><strong>Mensagem do Cliente:</strong> "{relato}"</li>
+      </ul>
+      <p style="font-size:13px; color:#cbd5e1;">💡 <em>Sugestão para ação do Jonas:</em> Analisar se vale oferecer TV Box, cabo HDMI ou enviar a Lista M3U direta.</p>
+    </div>
+    """
+    enviar_email_jonas(assunto, corpo, "LIMITACAO_TECNICA", {"cliente": cliente, "telefone": telefone, "relato": relato, "motivo": motivo_tecnico})
+
+
+def notificar_email_lucas_suporte(cliente, telefone, aparelho, problema, foto_url="", diagnostico=""):
+    assunto = f"🛠️ [Lucas] Chamado Técnico • {cliente} ({aparelho})"
+    img_tag = f'<p><a href="{foto_url}" target="_blank" style="color:#38bdf8;">Visualizar Foto Enviada pelo Cliente</a></p>' if foto_url else ""
+    corpo = f"""
+    <div style="font-family: Arial, sans-serif; background:#0b0f17; color:#f8fafc; padding:20px; border-radius:10px; max-width:600px; margin:auto;">
+      <h2 style="color:#38bdf8; border-bottom:2px solid #38bdf8; padding-bottom:8px;">🛠️ Novo Chamado Técnico Aberto</h2>
+      <p style="font-size:15px;">O atendente Lucas registrou um chamado de manutenção/suporte:</p>
+      <ul style="font-size:14px; line-height:1.8;">
+        <li><strong>Cliente:</strong> {cliente}</li>
+        <li><strong>Telefone:</strong> {telefone}</li>
+        <li><strong>Aparelho Informado:</strong> {aparelho}</li>
+        <li><strong>Problema Relatado:</strong> "{problema}"</li>
+        <li><strong>Diagnóstico do Lucas:</strong> {diagnostico}</li>
+      </ul>
+      {img_tag}
+      <p style="font-size:12px; color:#94a3b8; margin-top:20px;">Você pode abrir o chat ou responder diretamente ao cliente.</p>
+    </div>
+    """
+    enviar_email_jonas(assunto, corpo, "LUCAS_SUPORTE", {"cliente": cliente, "telefone": telefone, "aparelho": aparelho, "problema": problema})
+
+
+def notificar_email_marcos_proposta(cliente, telefone, plano, valor, dias=0, desconto=""):
+    assunto = f"🤝 [Marcos] Proposta Comercial • {cliente} ({plano})"
+    corpo = f"""
+    <div style="font-family: Arial, sans-serif; background:#0b0f17; color:#f8fafc; padding:20px; border-radius:10px; max-width:600px; margin:auto;">
+      <h2 style="color:#a855f7; border-bottom:2px solid #a855f7; padding-bottom:8px;">🤝 Negociação em Andamento (Gerente Marcos)</h2>
+      <p style="font-size:15px;">O Gerente Marcos apresentou proposta comercial com desconto:</p>
+      <ul style="font-size:14px; line-height:1.8;">
+        <li><strong>Cliente:</strong> {cliente}</li>
+        <li><strong>Telefone:</strong> {telefone}</li>
+        <li><strong>Pacote em Negociação:</strong> {plano}</li>
+        <li><strong>Valor Proposto:</strong> <strong style="color:#c084fc;">R$ {float(valor or 0):.2f}</strong> ({dias} dias)</li>
+        <li><strong>Condição Especial:</strong> {desconto or "Desconto de tabela para fidelidade"}</li>
+      </ul>
+      <p style="font-size:12px; color:#94a3b8; margin-top:20px;">Aguardando comprovante PIX com a Camila.</p>
+    </div>
+    """
+    enviar_email_jonas(assunto, corpo, "MARCOS_PROPOSTA", {"cliente": cliente, "telefone": telefone, "plano": plano, "valor": valor})
 
 
 def calcular_dias_por_valor_iptv(valor_pago):
@@ -647,6 +803,8 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
             mensagem[:180],
             "Orientação enviada para TV comum sem internet (HDMI, TV Box ou uso direto no celular)."
         )
+        if not modo_auditoria:
+            notificar_email_camila_limitacao(nome, telefone, mensagem[:180], "TV comum sem internet / sem Wi-Fi")
         baloes = [
             f"Tranquilo{virgula_nome}! Quando a TV é modelo comum sem internet, você tem 3 saídas fáceis:",
             (
@@ -668,6 +826,8 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
             mensagem[:180],
             "Orientação para TV que não instala app IPTV (acesso via navegador direto ou espelhamento)."
         )
+        if not modo_auditoria:
+            notificar_email_camila_limitacao(nome, telefone, mensagem[:180], "TV antiga que não instala app IPTV ou sem navegador")
         baloes = [
             f"Entendi perfeitamente{virgula_nome}! Se a sua TV é mais antiga ou não instala aplicativo de IPTV, temos 3 soluções que funcionam sem travar:",
             (
@@ -699,6 +859,11 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
                 "SUPORTE_TECNICO", nome, telefone, 0.0,
                 mensagem[:180],
                 f"Orientação de reinício 30s, play 0:00 + telemetria Central ({diag.get('status_geral')})."
+            )
+            notificar_email_lucas_suporte(
+                nome, telefone, "Smart TV / Web Player",
+                mensagem[:180], "",
+                f"Telemetria Central: {diag.get('status_geral')} ({diag.get('mongo_ms')}ms)"
             )
         baloes = [
             f"Vamos resolver isso agora{virgula_nome}! Já conferi nosso painel ao vivo antes de te responder:",
@@ -1316,6 +1481,8 @@ def negociar_gerente_marcos(pnome, nome, telefone, mensagem, texto_sem_acento, l
         dados_extras["dias_negociados"] = dias_neg
         dados_extras["negociado_por"] = "Marcos"
         _registrar_parecer_marcos(f"Gerou PIX {valor_str} ({dias_neg} dias liberados após print).", valor_num)
+        if not modo_auditoria:
+            notificar_email_marcos_proposta(nome, telefone, f"Pacote {chave_plano} ({dias_neg} dias)", valor_num, dias_neg, f"Chave PIX enviada: R$ {valor_num:.2f}")
         baloes_pix = montar_bloco_pix(pnome, valor_str)
         baloes_pix.append(f"Assim que concluir, envie a foto/print do comprovante aqui mesmo que a *Camila* já confere os *R$ {valor_num:.2f}* combinados e libera sua Lista VIP (*{dias_neg} dias*) na hora!")
         return baloes_pix, dados_extras
@@ -1555,6 +1722,7 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
             f"Liberação manual aprovada • Usuário: {usuario}",
             f"Acesso de 30 dias liberado até {validade}."
         )
+        notificar_email_camila_venda(nome_alvo, tel_alvo, 30.0, "Plano Mensal (1 Mês)", usuario, validade)
         msgs_cliente = [
             f"Opa{', ' + pnome_alvo if pnome_alvo else ''}! Tudo certinho, nossa supervisão financeira acabou de confirmar o seu pagamento e já liberou o seu acesso! 🙌",
             (
@@ -1667,6 +1835,7 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
                 f"{nome_plano} ({dias_liberados} Dias) • Usuário {usuario}",
                 f"Validado pela Camila ({'valor abaixo do combinado R$ ' + str(valor_esperado) if abaixo_combinado else 'integral'}) até {validade}."
             )
+            notificar_email_camila_venda(nome, telefone, analise["valor"], nome_plano, usuario, validade)
             dados_extras["status_pagamento"] = "APROVADO_PARCIAL" if abaixo_combinado else "APROVADO_AUTOMATICO"
             dados_extras["usuario_cinepro"] = usuario
             dados_extras["valor_pago"] = analise["valor"]
@@ -1719,6 +1888,7 @@ def processar_mensagem_inteligente(telefone, nome, mensagem, midia_url=None, tip
 
         dados_extras["status_pagamento"] = "AGUARDANDO_CONFERENCIA_JONAS"
         registrar_auditoria_agente("Camila", "PAGAMENTO_EM_ANALISE", mensagem, 0.0, False, "Comprovante enviado para conferência manual.")
+        notificar_email_camila_analise(nome, telefone, valor_esperado, texto_comprovante, midia_url)
         dados_extras["notificacao_jonas"] = (
             f"⚠️ *COMPROVANTE PARA CONFERIR (CAMILA):*\n"
             f"👤 Cliente: {nome} ({telefone})\n"
@@ -2044,6 +2214,48 @@ def api_relatorio_marcar_enviado():
         except Exception as e:
             return jsonify({"ok": False, "erro": str(e)}), 500
     return jsonify({"ok": True, "marcados": len(ids)}), 200
+
+
+@app.route("/api/email/status", methods=["GET"])
+def api_email_status():
+    """Informa se o SMTP está ativo e lista os últimos e-mails registrados para o Jonas."""
+    fila = []
+    if col_fila_emails is not None:
+        try:
+            fila = list(col_fila_emails.find({}, {"_id": 0}).sort("enviado_em", -1).limit(15))
+        except Exception:
+            fila = []
+    return jsonify({
+        "configurado": bool(SMTP_USER and SMTP_PASS),
+        "smtp_host": SMTP_HOST,
+        "smtp_port": SMTP_PORT,
+        "destinatario": EMAIL_DESTINO_JONAS,
+        "total_registrados": len(fila),
+        "ultimos": fila
+    }), 200
+
+
+@app.route("/api/email/testar", methods=["POST"])
+def api_email_testar():
+    """Gera um e-mail de teste dos 3 agentes para jonas.skynet@gmail.com."""
+    enviar_email_jonas(
+        "🧪 [Teste CinePro] Validação de Notificações por E-mail",
+        """
+        <div style="font-family: Arial, sans-serif; background:#0b0f17; color:#f8fafc; padding:20px; border-radius:10px; max-width:600px; margin:auto;">
+          <h2 style="color:#38bdf8; border-bottom:2px solid #38bdf8; padding-bottom:8px;">🧪 Teste de Notificações por E-mail</h2>
+          <p style="font-size:15px;">Tudo funcionando! O ecossistema CinePro TV &amp; Rádios agora envia relatos dos 3 agentes para você:</p>
+          <ul style="font-size:14px; line-height:1.8;">
+            <li><strong>Camila:</strong> Pagamentos validados &amp; Alertas de limitação técnica</li>
+            <li><strong>Lucas:</strong> Chamados de suporte técnico &amp; Prints dos clientes</li>
+            <li><strong>Marcos:</strong> Propostas comerciais &amp; Relatórios de vendas</li>
+          </ul>
+          <p style="font-size:12px; color:#94a3b8; margin-top:20px;">Destinatário: jonas.skynet@gmail.com • Central CinePro TV &amp; Rádios</p>
+        </div>
+        """,
+        "TESTE_SISTEMA",
+        {"solicitado_por": "Painel de Teste"}
+    )
+    return jsonify({"ok": True, "mensagem": f"E-mail de teste disparado para {EMAIL_DESTINO_JONAS}"}), 200
 
 
 @app.route("/api/cinepro/login", methods=["POST", "OPTIONS"])
@@ -2403,6 +2615,55 @@ def api_pdv_pix_gerar():
 # ==============================================================================
 # MÓDULOS EXPANDIDOS ERP NUVEM: CINEPRO TV, BREAK-EVEN, CRM E FROTAS/SEGUROS
 # ==============================================================================
+
+@app.route("/manifest.json", methods=["GET"])
+def rota_pwa_manifest():
+    """Manifesto oficial PWA para instalar o CinePro TV como App nativo no celular/TV Box."""
+    manifest = {
+        "name": "CinePro TV & Rádios",
+        "short_name": "CinePro TV",
+        "description": "Central de TV Digital ao Vivo e Rádios 24h",
+        "start_url": "/tv",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "landscape-primary",
+        "background_color": "#000000",
+        "theme_color": "#141414",
+        "icons": [
+            {
+                "src": "https://img.icons8.com/color/192/retro-tv.png",
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any maskable"
+            },
+            {
+                "src": "https://img.icons8.com/color/512/retro-tv.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any maskable"
+            }
+        ]
+    }
+    return jsonify(manifest), 200, {"Content-Type": "application/manifest+json; charset=utf-8"}
+
+
+@app.route("/sw.js", methods=["GET"])
+def rota_pwa_service_worker():
+    """Service Worker mínimo para habilitar critérios de instalação PWA."""
+    sw_code = "self.addEventListener('install', function (e) { self.skipWaiting(); });\nself.addEventListener('activate', function (e) { return self.clients.claim(); });\nself.addEventListener('fetch', function (e) { });\n"
+    return sw_code, 200, {"Content-Type": "application/javascript; charset=utf-8"}
+
+
+@app.route("/assinar", methods=["GET"])
+@app.route("/planos", methods=["GET"])
+def rota_pagina_planos_checkout():
+    """Serve a página de planos e checkout rápido com PIX instantâneo."""
+    caminho = os.path.join(os.path.dirname(os.path.abspath(__file__)), "planos.html")
+    if os.path.exists(caminho):
+        with open(caminho, "r", encoding="utf-8") as f:
+            return f.read(), 200, {"Content-Type": "text/html; charset=utf-8"}
+    return "Página de planos em atualização", 404
+
 
 @app.route("/tv", methods=["GET"])
 @app.route("/cinepro", methods=["GET"])

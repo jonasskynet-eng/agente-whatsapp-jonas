@@ -216,6 +216,8 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                     <button type="button" id="btnMosaicHeader" onclick="fecharPopoversMenus(); abrirModoMosaico(2)">⊞ Modo Mosaico (2/4 Telas)</button>
                     <button type="button" onclick="fecharPopoversMenus(); window.location.href='./tv.html'">📺 Modo TV Samsung Leve</button>
                     <button type="button" onclick="fecharPopoversMenus(); abrirAuxiliarTvAntiga()">📡 Jogar p/ TV Antiga (Cast / M3U)</button>
+                    <button type="button" id="btnInstalarPwaApp" onclick="fecharPopoversMenus(); instalarPwaApp()">📲 Instalar Aplicativo (App)</button>
+                    <button type="button" onclick="fecharPopoversMenus(); window.open('./planos', '_blank')">💳 Planos &amp; Assinar VIP</button>
                     <button type="button" id="btnAddChannelHeader" onclick="fecharPopoversMenus(); abrirModalMeusCanais()">➕ Meu Canal / Lista M3U</button>
                     <button type="button" id="btnAspectHeader" title="Ajustar proporção (Tecla A)">📐 <span id="aspectHeaderLabel">16:9 Cinema</span></button>
                     <button type="button" id="btnKeyHelp" title="Ver atalhos (Tecla H)">⌨️ Atalhos do Teclado</button>
@@ -3922,6 +3924,28 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
         const c = (typeof TODOS_CANAIS !== 'undefined' && typeof canalAtualIndex !== 'undefined') ? TODOS_CANAIS[canalAtualIndex] : null;
         const urlAlvo = (c && c.url) ? c.url : obterUrlM3uPlayer();
         window.location.href = 'wvc-x-callback://open?url=' + encodeURIComponent(urlAlvo);
+      };
+
+      // PWA Service Worker & Instalação
+      let deferredPromptPwa = null;
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPromptPwa = e;
+      });
+      window.instalarPwaApp = function () {
+        if (deferredPromptPwa) {
+          deferredPromptPwa.prompt();
+          deferredPromptPwa.userChoice.then(() => {
+            deferredPromptPwa = null;
+          });
+        } else {
+          alert('Para instalar o CinePro TV como App nativo:\n\n• No celular Android (Chrome): toque nos 3 pontinhos no topo e escolha "Instalar Aplicativo" ou "Adicionar à tela inicial".\n• No iPhone (Safari): toque no botão Compartilhar e selecione "Adicionar à Tela de Início".\n• Na TV Box / PC: clique no ícone de instalar na barra do navegador.');
+        }
       };
     </script>
 </body>
