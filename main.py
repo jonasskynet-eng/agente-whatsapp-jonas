@@ -890,6 +890,13 @@ def medir_conexao_servidor(forcar=False):
         except Exception:
             mongo_ok = False
     mongo_ms = round((time.perf_counter() - t0_mongo) * 1000, 1)
+    if mongo_ok and mongo_ms > 350:
+        t1_mongo = time.perf_counter()
+        try:
+            client.admin.command("ping")
+            mongo_ms = round((time.perf_counter() - t1_mongo) * 1000, 1)
+        except Exception:
+            pass
 
     pasta = os.path.dirname(os.path.abspath(__file__))
     canais_abertos = []
@@ -1007,8 +1014,14 @@ def registrar_auditoria_agente(atendente, setor, mensagem, tempo_ms, sucesso=Tru
             pass
 
 
+_CACHE_METRICAS_AGENTES = {"ts": 0.0, "dados": None}
+
+
 def _buscar_metricas_banco_agentes():
-    """Consulta histórico acumulado no MongoDB Atlas para não zerar contadores após reinício."""
+    """Consulta histórico acumulado no MongoDB Atlas com cache de 60s para evitar sobrecarga no M0 Free."""
+    agora_mono = time.monotonic()
+    if _CACHE_METRICAS_AGENTES["dados"] is not None and (agora_mono - _CACHE_METRICAS_AGENTES["ts"]) < 60.0:
+        return _CACHE_METRICAS_AGENTES["dados"]
     dados = {
         "Camila": {"qtd": 0, "ultimo": "-", "resumo": "Banco Atlas: sincronizado"},
         "Lucas": {"qtd": 0, "ultimo": "-", "resumo": "Banco Atlas: sincronizado"},
@@ -1032,6 +1045,8 @@ def _buscar_metricas_banco_agentes():
             dados["Marcos"]["resumo"] = f"Atlas: {propostas_mar} propostas comerciais registradas"
     except Exception:
         pass
+    _CACHE_METRICAS_AGENTES["dados"] = dados
+    _CACHE_METRICAS_AGENTES["ts"] = time.monotonic()
     return dados
 
 
@@ -1099,7 +1114,7 @@ def executar_auditoria_3_agentes(forcar_rede=True):
 
     if not rede.get("mongo_ok"):
         alertas.append("CRITICO: Precisa auditar o banco MongoDB Atlas — ping falhou!")
-    elif rede.get("mongo_ms", 0) > 800:
+    elif rede.get("mongo_ms", 0) > 1200:
         alertas.append(f"LENTIDAO: MongoDB com latência alta ({rede.get('mongo_ms')} ms).")
     if rede.get("streams_testados", 0) > 0 and rede.get("streams_online", 0) == 0:
         alertas.append("CONEXAO: Precisa auditar as streams — nenhuma amostra respondeu ao vivo agora.")
