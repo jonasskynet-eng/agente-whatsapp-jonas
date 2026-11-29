@@ -387,7 +387,6 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                 </select>
                 <select id="selectCatFiltro" class="sidebar-select" title="Escolher categoria">
                     <option value="all">📂 Todas (427)</option>
-                    <option value="recentes">🕒 Recentes (0)</option>
                     <option value="meus">➕ Meus Canais (0)</option>
                     <option value="aberta">📺 TV Aberta (93)</option>
                     <option value="infantil">🧸 Desenhos & Kids (62)</option>
@@ -420,7 +419,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                 <button type="button" class="q-pill" data-cat="entretenimento" data-label="🎭 Variedades" onclick="selecionarCategoriaDireta('entretenimento', this)" style="flex:0 0 auto; background:#1e293b; color:#cbd5e1; border:1px solid #334155; padding:5px 10px; border-radius:14px; font-size:11px; font-weight:700; cursor:pointer;">🎭 Variedades</button>
                 <button type="button" class="q-pill" data-cat="favoritos" data-label="⭐ Favoritos" onclick="alternarFiltroFavoritosDireto(this)" style="flex:0 0 auto; background:#1e293b; color:#fbbf24; border:1px solid #d97706; padding:5px 10px; border-radius:14px; font-size:11px; font-weight:700; cursor:pointer;">⭐ Favoritos</button>
             </div>
-            <div id="recentesStrip" class="recentes-strip" style="display:none;"></div>
+            <div id="recentesStrip" class="recentes-strip" style="display:none !important;"></div>
 
             <!-- LISTA ULTRA-LEVE DE CANAIS COM RENDERIZAÇÃO PROGRESSIVA -->
             <div class="channel-list" id="channelListBody">
@@ -1104,9 +1103,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
             if (!canalObj || canalObj.id === undefined) return;
             try {
                 localStorage.setItem(CHAVE_ULTIMO_CANAL, String(canalObj.id));
-                const atuais = lerRecentesStorage().filter(id => id !== canalObj.id);
-                atuais.unshift(canalObj.id);
-                localStorage.setItem(CHAVE_RECENTES, JSON.stringify(atuais.slice(0, 12)));
+                localStorage.removeItem(CHAVE_RECENTES);
                 if (typeof renderizarFaixaRecentes === 'function') renderizarFaixaRecentes();
             } catch (_) {}
         }
@@ -1928,12 +1925,10 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
 
             // Contagem inteligente nos filtros de categoria (reflete ambiente atual + país selecionado)
             const canaisDoPaisAtual = canaisAmbiente.filter(c => {
-                if (apenasFavoritos && !favoritos.includes(c.id)) return false;
                 if (paisFiltro !== 'ALL' && c.pais_codigo !== paisFiltro) return false;
                 return true;
             });
-            const recentesIds = lerRecentesStorage();
-            const contagemCats = { all: canaisDoPaisAtual.length, meus: 0, recentes: canaisAmbiente.filter(c => recentesIds.includes(c.id)).length };
+            const contagemCats = { all: canaisDoPaisAtual.length, meus: 0 };
             canaisDoPaisAtual.forEach(c => {
                 if (c.tags) {
                     c.tags.forEach(t => {
@@ -2393,8 +2388,14 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
         const selectCatFiltroEl = document.getElementById('selectCatFiltro');
         if (selectCatFiltroEl) {
             selectCatFiltroEl.addEventListener('change', () => {
+                apenasFavoritos = false;
                 catFiltro = selectCatFiltroEl.value;
-                aplicarFiltros(true);
+                const pillAlvo = document.querySelector(`#quickCatPills .q-pill[data-cat="${catFiltro}"]`);
+                if (typeof selecionarCategoriaDireta === 'function') {
+                    selecionarCategoriaDireta(catFiltro, pillAlvo);
+                } else {
+                    aplicarFiltros(true);
+                }
             });
         }
 
@@ -3148,11 +3149,15 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
         }
 
         function alternarFiltroFavoritosDireto(btnEl) {
+            if (!apenasFavoritos && (!favoritos || favoritos.length === 0)) {
+                mostrarToast('⭐ Você ainda não tem favoritos. Toque na estrela ☆ ao lado de um canal para salvar!');
+                return;
+            }
             apenasFavoritos = !apenasFavoritos;
-            document.querySelectorAll('.cat-pill').forEach(b => {
+            document.querySelectorAll('#quickCatPills .q-pill').forEach(b => {
                 b.style.background = '#1e293b';
-                b.style.color = '#cbd5e1';
-                b.style.borderColor = '#334155';
+                b.style.color = b.getAttribute('data-cat') === 'favoritos' ? '#fbbf24' : '#cbd5e1';
+                b.style.borderColor = b.getAttribute('data-cat') === 'favoritos' ? '#d97706' : '#334155';
             });
             if (apenasFavoritos) {
                 btnEl.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
@@ -3160,7 +3165,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                 btnEl.style.borderColor = '#fbbf24';
                 mostrarToast('⭐ Exibindo apenas seus canais Favoritos');
             } else {
-                selecionarCategoriaDireta('all', document.querySelector('.cat-pill'));
+                selecionarCategoriaDireta('all', document.querySelector('#quickCatPills .q-pill[data-cat="all"]'));
                 mostrarToast('⭐ Exibindo todos os canais');
                 return;
             }
@@ -3191,15 +3196,16 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
 
     
         function selecionarCategoriaDireta(cat, btnEl) {
+            apenasFavoritos = false;
             const selCat = document.getElementById('selectCatFiltro');
             if (selCat) {
                 selCat.value = cat;
                 catFiltro = cat;
             }
-            document.querySelectorAll('.q-pill').forEach(b => {
+            document.querySelectorAll('#quickCatPills .q-pill').forEach(b => {
                 b.style.background = '#1e293b';
-                b.style.color = '#cbd5e1';
-                b.style.borderColor = '#334155';
+                b.style.color = b.getAttribute('data-cat') === 'favoritos' ? '#fbbf24' : '#cbd5e1';
+                b.style.borderColor = b.getAttribute('data-cat') === 'favoritos' ? '#d97706' : '#334155';
             });
             if (btnEl) {
                 if (cat === 'vip') {
@@ -3261,28 +3267,11 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
 
         function renderizarFaixaRecentes() {
             const strip = document.getElementById('recentesStrip');
-            if (!strip || typeof TODOS_CANAIS === 'undefined' || !TODOS_CANAIS.length) return;
-            const ids = typeof lerRecentesStorage === 'function' ? lerRecentesStorage().slice(0, 4) : [];
-            if (!ids.length) {
+            if (strip) {
                 strip.style.display = 'none';
-                return;
+                strip.innerHTML = '';
             }
-            const itens = ids
-                .map(id => {
-                    const idx = obterIndiceCanal(id);
-                    return idx >= 0 ? { idx, c: TODOS_CANAIS[idx] } : null;
-                })
-                .filter(Boolean);
-            if (!itens.length) {
-                strip.style.display = 'none';
-                return;
-            }
-            strip.style.display = 'flex';
-            strip.innerHTML = '<span class="recentes-label">🕒 Recentes:</span>' + itens.map(({ idx, c }) => {
-                const nomeCurto = (c.nome || '').replace(/\([^)]*\)|\[[^\]]*\]/g, '').trim().slice(0, 16);
-                const imgHtml = c.logo ? `<img src="${c.logo}" alt="" loading="lazy" onerror="this.style.display='none'">` : '';
-                return `<button type="button" class="recent-chip" onclick="sintonizar(${idx})" title="${c.nome}">${imgHtml}<span>${nomeCurto}</span></button>`;
-            }).join('');
+            try { localStorage.removeItem(CHAVE_RECENTES); } catch (_) {}
         }
 
         function atualizarContadoresPills(contagemCats) {
