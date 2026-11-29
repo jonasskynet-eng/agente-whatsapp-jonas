@@ -1081,7 +1081,7 @@ def executar_auditoria_3_agentes(forcar_rede=True):
     t_lucas, _ = diagnosticar_suporte_lucas("Teste", "Auditoria", "000", "a minha tv no pega iptv", "text", "", modo_auditoria=True)
     lucas_ms = round((time.perf_counter() - t0_luc) * 1000, 1)
     txt_lucas = " ".join(t_lucas)
-    lucas_ok = "sem baixar app nenhum" in txt_lucas.lower()
+    lucas_ok = ("lista.m3u" in txt_lucas.lower()) and ("tv.html" in txt_lucas.lower())
     sem_auditor_lucas = "/auditor" not in txt_lucas.lower()
     sigilo_lucas_ok = not re.search(r"\bjonas\b", re.sub(r"https?://\S+", "", txt_lucas), re.I)
     if not lucas_ok:
