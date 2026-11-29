@@ -106,6 +106,15 @@
       <div class="hero-badge">⚡ Ativação Imediata via PIX</div>
       <h1>Escolha seu Plano CinePro VIP</h1>
       <p>Acesso instantâneo a <strong>1.602 canais em Full HD</strong>, filmes, séries, esportes ao vivo e 40 rádios com áudio puro em qualquer Smart TV, TV Box, celular ou computador.</p>
+
+      <div style="background:rgba(16, 185, 129, 0.12); border:1px solid rgba(16, 185, 129, 0.35); border-radius:12px; padding:10px 16px; margin:16px auto 0; max-width:620px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <div style="font-size:13px; font-weight:700; color:#6ee7b7; display:flex; align-items:center; gap:6px;">
+          <span>🔥</span> <span>Tabela com Desconto de Gerente:</span>
+        </div>
+        <div style="font-size:13px; font-weight:900; color:#fcd34d; background:rgba(245,158,11,0.2); padding:3px 10px; border-radius:6px;" id="relogioOferta">
+          ⏱️ Restam 14:59
+        </div>
+      </div>
     </div>
 
     <div class="grid-planos" id="gridPlanos">
@@ -282,6 +291,9 @@
       </div>
 
       <a id="btnEnviarComprovanteChat" href="./atendimento" class="btn-confirmar-chat">💬 Enviar Comprovante para a Camila (Chat 24h)</a>
+      <a id="btnEnviarComprovanteWhats" href="https://wa.me/5511966707293?text=Oi%20Camila!%20Acabei%20de%20gerar%20o%20PIX%20do%20meu%20plano%20CinePro%20VIP%20e%20vou%20mandar%20o%20comprovante%20aqui!" target="_blank" rel="noopener" style="display:block; width:100%; padding:12px; margin-bottom:12px; border-radius:9px; background:#25d366; color:#022c22; font-weight:800; font-size:13px; text-decoration:none; text-align:center;">
+        📲 Enviar Comprovante no WhatsApp Oficial (Camila)
+      </a>
 
       <div class="instrucoes-pix">
         <strong>Como ativar:</strong><br>
@@ -346,6 +358,21 @@
         setTimeout(() => { btn.textContent = '📋 Copiar Código PIX'; }, 3000);
       } catch (e) {}
     }
+    // Cronômetro regressivo da oferta de gerente (15 minutos)
+    (function() {
+      let tempoRestante = 14 * 60 + 59;
+      const elRelogio = document.getElementById('relogioOferta');
+      if (!elRelogio) return;
+      setInterval(() => {
+        if (tempoRestante <= 0) {
+          tempoRestante = 15 * 60;
+        }
+        tempoRestante--;
+        const min = Math.floor(tempoRestante / 60);
+        const seg = tempoRestante % 60;
+        elRelogio.textContent = `⏱️ Restam ${min < 10 ? '0' : ''}${min}:${seg < 10 ? '0' : ''}${seg}`;
+      }, 1000);
+    })();
   </script>
 </body>
 </html>

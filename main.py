@@ -4530,6 +4530,45 @@ def inicializar_seeds_erp():
         print(f"[ERRO AO INICIALIZAR SEEDS ERP] {e}")
 
 
+@app.route("/api/ping", methods=["GET"])
+def rota_api_ping_keepalive():
+    """Endpoint ultra-leve para monitoramento e prevenção ativa de sleep no Render."""
+    resp = jsonify({
+        "ok": True,
+        "pong": True,
+        "servico": "CinePro Central 24h",
+        "hora": agora_brasilia().strftime("%H:%M:%S")
+    })
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp, 200
+
+
+def _iniciar_auto_keepalive_render():
+    """Mantém a instância ativa no Render realizando self-ping silencioso a cada 9 minutos."""
+    def _loop():
+        time.sleep(30)  # Aguarda inicialização completa
+        url_ping = "https://agente-whatsapp-jonas.onrender.com/api/ping"
+        while True:
+            try:
+                req = urllib.request.Request(url_ping, headers={"User-Agent": "CinePro-KeepAlive/2.0"})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    _ = r.read()
+            except Exception:
+                pass
+            time.sleep(540)  # 9 minutos (evita o sleep de 15 min do Render Free)
+
+    t = threading.Thread(target=_loop, daemon=True, name="Thread-AutoKeepAlive-Render")
+    t.start()
+
+
+# Inicia a thread de auto-keep-alive na inicialização
+try:
+    _iniciar_auto_keepalive_render()
+except Exception as e:
+    print(f"[ERRO KEEPALIVE]: {e}")
+
+
 # Executa seed de inicialização ERP e Banco de Custos/Escala
 try:
     inicializar_seeds_erp()

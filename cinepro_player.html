@@ -1396,10 +1396,36 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
 
         async function carregarCanaisExtrasVip(chave = '') {
             try {
+                // 1. CARREGAMENTO INSTANTÂNEO DE CANAIS VIP DO CACHE LOCAL (0ms)
+                if (chave) {
+                    try {
+                        const vipCacheStr = localStorage.getItem('cinepro_vip_cache_' + chave);
+                        if (vipCacheStr) {
+                            const rawCached = JSON.parse(vipCacheStr);
+                            if (Array.isArray(rawCached) && rawCached.length > 0) {
+                                const extrasCached = (typeof hidratarCanaisCompactos === 'function') ? hidratarCanaisCompactos(rawCached) : rawCached;
+                                const idsExistentes = new Set(TODOS_CANAIS.map(c => c.id));
+                                const novosCached = extrasCached.filter(c => c && !idsExistentes.has(c.id));
+                                if (novosCached.length > 0) {
+                                    TODOS_CANAIS = TODOS_CANAIS.concat(novosCached);
+                                    reconstruirIndicesCatalogo();
+                                    const badgeTotal = document.getElementById('totalCanaisBadge');
+                                    if (badgeTotal) badgeTotal.textContent = TODOS_CANAIS.length;
+                                    if (typeof atualizarContadoresPillsRapidas === 'function') atualizarContadoresPillsRapidas();
+                                    aplicarFiltros(true);
+                                    VIP_DESBLOQUEADO = true;
+                                    atualizarBotaoModoComercial('👑 VIP Ativo', 'ativo');
+                                }
+                            }
+                        }
+                    } catch (_) {}
+                }
+
                 const url = './api/canais_vip' + (chave ? ('?chave=' + encodeURIComponent(chave)) : '');
                 const resp = await fetch(url);
                 if (resp.status === 401) {
                     VIP_DESBLOQUEADO = false;
+                    try { if (chave) localStorage.removeItem('cinepro_vip_cache_' + chave); } catch (_) {}
                     atualizarBotaoModoComercial('🔑 Liberar VIP', 'chave');
                     return false;
                 }
@@ -1409,6 +1435,9 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
 
                 VIP_DESBLOQUEADO = true;
                 const rawExtras = Array.isArray(data.canais) ? data.canais : [];
+                if (chave && rawExtras.length > 0) {
+                    try { localStorage.setItem('cinepro_vip_cache_' + chave, JSON.stringify(rawExtras)); } catch (_) {}
+                }
                 const extras = (typeof hidratarCanaisCompactos === 'function') ? hidratarCanaisCompactos(rawExtras) : rawExtras;
                 if (extras.length > 0) {
                     const idsExistentes = new Set(TODOS_CANAIS.map(c => c.id));
@@ -1802,6 +1831,16 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                         switch (data.type) {
                             case Hls.ErrorTypes.NETWORK_ERROR:
                                 tentativasErro++;
+                                if (tentativasErro === 1 && streamUrl && !streamUrl.includes('workers.dev')) {
+                                    // AUTO-FALLBACK: Desvio de bloqueio de rota/operadora via Proxy Cloudflare
+                                    mostrarHUD('⚡ Desviando bloqueio de operadora via Rota Segura...');
+                                    const rotaProxy = 'https://cinepro-tv-proxy.jonasskynet.workers.dev/?url=' + encodeURIComponent(streamUrl);
+                                    try {
+                                        hls.loadSource(rotaProxy);
+                                        hls.startLoad();
+                                        return;
+                                    } catch (_) {}
+                                }
                                 if (tentativasErro >= 2) {
                                     tratarFalhaSintonizacao(c, '⚠️ Sinal com instabilidade de rede. Avançando...');
                                 } else {
@@ -3029,6 +3068,20 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                 listEl.innerHTML = '<div style="padding:24px; text-align:center; color:#94a3b8; font-size:13px;">⚡ Carregando catálogo leve de canais...</div>';
             }
 
+            // 1. CARREGAMENTO INSTANTÂNEO VIA CACHE LOCAL (0ms no retorno do cliente)
+            try {
+                const cacheCanaisBase = localStorage.getItem('cinepro_canais_base_cache_v2');
+                if (cacheCanaisBase) {
+                    const parsedBase = JSON.parse(cacheCanaisBase);
+                    if (Array.isArray(parsedBase) && parsedBase.length > 0) {
+                        TODOS_CANAIS = hidratarCanaisCompactos(parsedBase);
+                        CANAIS_BASE_QTD = TODOS_CANAIS.length;
+                        recarregarMeusCanaisNoCatalogo();
+                        aplicarFiltros(true);
+                    }
+                }
+            } catch (_) {}
+
             try {
                 const respCanais = await fetch('./canais.json');
                 if (!respCanais.ok) throw new Error('HTTP ' + respCanais.status);
@@ -3036,12 +3089,15 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                 if (Array.isArray(listaCanais)) {
                     TODOS_CANAIS = hidratarCanaisCompactos(listaCanais);
                     CANAIS_BASE_QTD = TODOS_CANAIS.length;
+                    try { localStorage.setItem('cinepro_canais_base_cache_v2', JSON.stringify(listaCanais)); } catch (_) {}
                 }
             } catch (err) {
-                if (listEl) {
-                    listEl.innerHTML = '<div style="padding:24px; text-align:center; color:#fca5a5; font-size:13px;">⚠️ Falha ao baixar canais.json. Recarregue a página.</div>';
+                if (!TODOS_CANAIS || TODOS_CANAIS.length === 0) {
+                    if (listEl) {
+                        listEl.innerHTML = '<div style="padding:24px; text-align:center; color:#fca5a5; font-size:13px;">⚠️ Falha ao baixar canais.json. Recarregue a página.</div>';
+                    }
+                    return;
                 }
-                return;
             }
 
             recarregarMeusCanaisNoCatalogo();
