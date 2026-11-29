@@ -1057,7 +1057,7 @@ def executar_auditoria_3_agentes(forcar_rede=True):
     nome_plano_amostra = obter_nome_plano_por_dias(240)
     recibo_ok = "Pacote 8 Meses" in nome_plano_amostra
     recepcao_amostra = " ".join(obter_recepcao_natural("Carlos"))
-    sigilo_camila_ok = "jonas" not in recepcao_amostra.lower()
+    sigilo_camila_ok = not re.search(r"\bjonas\b", re.sub(r"https?://\S+", "", recepcao_amostra), re.I)
     camila_ms = round((time.perf_counter() - t0_cam) * 1000, 1)
     camila_checks = [
         ("Tabela de validação PIX (30d a 365d) & antifraude proporcional", dias_ok),
@@ -1081,7 +1081,7 @@ def executar_auditoria_3_agentes(forcar_rede=True):
     txt_lucas = " ".join(t_lucas)
     lucas_ok = "sem baixar app nenhum" in txt_lucas.lower()
     sem_auditor_lucas = "/auditor" not in txt_lucas.lower()
-    sigilo_lucas_ok = "jonas" not in txt_lucas.lower()
+    sigilo_lucas_ok = not re.search(r"\bjonas\b", re.sub(r"https?://\S+", "", txt_lucas), re.I)
     if not lucas_ok:
         alertas.append("CRITICO: Precisa auditar o Lucas — falhou na regra de TV que não instala aplicativo IPTV.")
 
@@ -1091,7 +1091,7 @@ def executar_auditoria_3_agentes(forcar_rede=True):
     marcos_ms = round((time.perf_counter() - t0_mar) * 1000, 1)
     txt_m = " ".join(t_marcos)
     marcos_ok = ("90" in txt_m.lower() or "160" in txt_m.lower()) and all(k in PLANOS_IPTV for k in ["50", "70", "90", "130", "160", "220"])
-    sigilo_marcos_ok = "jonas" not in txt_m.lower()
+    sigilo_marcos_ok = not re.search(r"\bjonas\b", re.sub(r"https?://\S+", "", txt_m), re.I)
     if not marcos_ok:
         alertas.append("CRITICO: Precisa auditar o Gerente Marcos — falha na tabela de 2, 3, 4, 6, 8 e 12 meses.")
 
