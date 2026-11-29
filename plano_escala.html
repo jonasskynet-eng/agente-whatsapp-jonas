@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Banco de Custos, Lucro &amp; Plano de Escala • Central TV &amp; Rádios</title>
+  <title>Painel Financeiro &amp; Metas (3 a 18 Meses) • Central TV &amp; Rádios</title>
   <style>
     :root {
       --fundo: #090d16;
       --cartao: #111827;
+      --cartao-alt: #0d1424;
       --borda: #1f2937;
       --texto: #f3f4f6;
       --suave: #9ca3af;
@@ -21,52 +22,57 @@
       background: var(--fundo);
       color: var(--texto);
       line-height: 1.5;
-      padding: 20px 16px 44px;
+      padding: 20px 16px 48px;
     }
-    .container { max-width: 1140px; margin: 0 auto; }
+    .container { max-width: 1180px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
       padding-bottom: 16px; border-bottom: 1px solid var(--borda); margin-bottom: 20px;
     }
-    h1 { font-size: 1.35rem; font-weight: 700; }
+    h1 { font-size: 1.38rem; font-weight: 800; }
     .sub { color: var(--suave); font-size: 0.9rem; margin-top: 2px; }
     .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn {
       display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px;
       border: 1px solid var(--borda); background: #172033; color: var(--texto); text-decoration: none;
       font-size: 0.86rem; font-weight: 600; cursor: pointer;
-      transition: background-color 0.18s ease, border-color 0.18s ease;
     }
     .btn:hover { background: #1e293b; border-color: var(--azul); }
     .btn-verde { background: #065f46; border-color: var(--verde); color: #ecfdf5; }
     .btn-verde:hover { background: #047857; }
     .btn-mini { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-bottom: 20px; }
-    .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 16px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 16px; margin-bottom: 18px; }
+    .grid-4 .card, .grid-5 .card { margin-bottom: 0; }
     .card-titulo { font-size: 0.84rem; color: var(--suave); font-weight: 600; }
-    .card-valor { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+    .card-valor { font-size: 1.48rem; font-weight: 800; margin-top: 4px; }
     .card-detalhe { font-size: 0.82rem; color: var(--suave); margin-top: 6px; }
-    h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    h2 { font-size: 1.06rem; margin-bottom: 12px; }
+    .periodo-card {
+      background: var(--cartao-alt); border: 1px solid var(--borda); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .periodo-tag {
+      display: inline-block; align-self: flex-start; padding: 2px 9px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 800; background: rgba(16,185,129,0.16); color: #6ee7b7;
+      border: 1px solid rgba(16,185,129,0.35);
+    }
+    .periodo-lucro { font-size: 1.15rem; font-weight: 800; color: var(--verde); }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--borda); vertical-align: middle; white-space: nowrap; }
     th { color: var(--suave); font-weight: 600; }
+    td.wrap { white-space: normal; }
     input, select {
       background: #0b1220; border: 1px solid #2b3648; color: var(--texto);
       border-radius: 8px; padding: 7px 10px; font-size: 0.86rem;
     }
-    .inp-num { width: 92px; text-align: right; }
-    .fase-box {
-      padding: 12px; border-radius: 10px; border: 1px solid var(--borda);
-      background: #0d1424; margin-bottom: 10px;
-    }
-    .barra-bg { height: 8px; border-radius: 999px; background: #1f2937; overflow: hidden; margin-top: 8px; }
-    .barra-fill { height: 100%; background: var(--verde); border-radius: 999px; }
+    .inp-num { width: 96px; text-align: right; }
     .sim-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; align-items: flex-end; }
     .campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--suave); }
     .destaque-sim {
-      padding: 12px 14px; border-radius: 12px; background: rgba(16,185,129,0.12);
-      border: 1px solid rgba(16,185,129,0.4); display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between;
+      padding: 14px 16px; border-radius: 12px; background: rgba(16,185,129,0.12);
+      border: 1px solid rgba(16,185,129,0.4); display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between;
     }
   </style>
 </head>
@@ -74,8 +80,8 @@
   <div class="container">
     <header>
       <div>
-        <h1>💰 Banco de Custos, Lucro &amp; Plano de Escala</h1>
-        <div class="sub">Dados persistidos ao vivo no MongoDB Atlas para sair dos 40 clientes e escalar com lucro</div>
+        <h1>💰 Painel Financeiro, Planos &amp; Metas (3 a 18 Meses)</h1>
+        <div class="sub">Tudo em Reais do Brasil (R$) com dados reais do seu banco na nuvem</div>
       </div>
       <div class="acoes">
         <a href="/auditor" class="btn">🛡️ Quadro do Auditor</a>
@@ -84,89 +90,123 @@
       </div>
     </header>
 
+    <!-- 1. RESUMO REAL DE HOJE -->
     <div class="grid-4">
       <div class="card">
-        <div class="card-titulo">📉 Custo Fixo Atual (Banco)</div>
+        <div class="card-titulo">📉 Seu Gasto Fixo Hoje</div>
         <div class="card-valor" id="valFixoAtual" style="color:#f59e0b;">-</div>
-        <div class="card-detalhe" id="detFixoEscala">Na escala: -</div>
+        <div class="card-detalhe" id="detFixoEscala">Com nuvem completa: -</div>
       </div>
       <div class="card">
-        <div class="card-titulo">⚖️ Ponto de Equilíbrio</div>
+        <div class="card-titulo">⚖️ Quantos Clientes Pagam Tudo</div>
         <div class="card-valor" id="valEquilibrio" style="color:#38bdf8;">-</div>
-        <div class="card-detalhe" id="detEquilibrio">Clientes a ticket médio R$ 25,00</div>
+        <div class="card-detalhe" id="detEquilibrio">Paga 100% dos seus gastos fixos</div>
       </div>
       <div class="card">
-        <div class="card-titulo">👥 Assinantes Ativos (Atlas)</div>
+        <div class="card-titulo">👥 Clientes Pagos Ativos (Reais)</div>
         <div class="card-valor" id="valAtivos" style="color:#10b981;">-</div>
-        <div class="card-detalhe" id="detTestes">Testes 2h ativos: -</div>
+        <div class="card-detalhe" id="detTestes">Testes de 2h ativos agora: -</div>
       </div>
       <div class="card">
-        <div class="card-titulo">💵 Pagamentos Validados no Mês</div>
+        <div class="card-titulo">💵 Caixa Real Recebido no Mês</div>
         <div class="card-valor" id="valPagMes">-</div>
-        <div class="card-detalhe" id="detLucroAtual">Recorrente est.: -</div>
+        <div class="card-detalhe" id="detLucroAtual">Recorrente estimado: -</div>
       </div>
     </div>
 
-    <div class="grid-2">
-      <div class="card">
-        <h2>🎛️ Simulador de Crescimento &amp; Lista Paga</h2>
-        <div class="sim-row">
-          <div class="campo">
-            <label for="simClientes">Clientes Ativos</label>
-            <input type="number" id="simClientes" value="150" min="1" max="5000" oninput="recalcularSimulador()">
-          </div>
-          <div class="campo">
-            <label for="simTicket">Ticket Médio (R$)</label>
-            <input type="number" id="simTicket" value="25" min="10" max="100" step="1" oninput="recalcularSimulador()">
-          </div>
-          <div class="campo">
-            <label for="simVarCliente">Lista Paga / Cliente (R$)</label>
-            <input type="number" id="simVarCliente" value="0" min="0" max="30" step="0.5" oninput="recalcularSimulador()">
-          </div>
-          <div class="campo">
-            <label for="simNuvem">Infraestrutura Nuvem</label>
-            <select id="simNuvem" onchange="recalcularSimulador()">
-              <option value="0">Atual Grátis (até ~40) — R$ 0</option>
-              <option value="67">Starter + Workers Paid (até 150) — R$ 67</option>
-              <option value="173" selected>Completa Sem PC + VPS (até 300) — R$ 173</option>
-              <option value="394">Profissional 500+ Clientes — R$ 394</option>
-            </select>
-          </div>
-        </div>
-        <div class="destaque-sim" id="boxSimResultado">Calculando...</div>
-
-        <h2 style="margin-top:18px;">🚀 Escada de Crescimento (4 Fases)</h2>
-        <div id="boxMetas">Carregando fases...</div>
-      </div>
-
-      <div class="card">
-        <h2>📊 Projeção Automática por Quantidade de Clientes</h2>
+    <!-- 2. METAS DE CRESCIMENTO POR PERÍODO (3, 6, 12, 15 E 18 MESES) -->
+    <div class="card">
+      <h2>🗓️ Metas de Crescimento por Período (3, 6, 12, 15 e 18 Meses)</h2>
+      <div class="grid-5" id="gridMetasPeriodos">Carregando metas...</div>
+      <div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
-              <th>Clientes</th>
-              <th>Bruto</th>
-              <th>Nuvem Est.</th>
-              <th>Lucro *(Lista Própria)*</th>
-              <th>Lucro *(Lista Paga)*</th>
+              <th>Período</th>
+              <th>Meta de Clientes</th>
+              <th>Nuvem / Mês</th>
+              <th>Gasto Total / Mês</th>
+              <th>Faturamento / Mês</th>
+              <th>Lucro Líquido / Mês</th>
+              <th>Lucro Acumulado no Período</th>
             </tr>
           </thead>
-          <tbody id="tbodyCenarios"></tbody>
+          <tbody id="tbodyMetasPeriodos"></tbody>
         </table>
       </div>
     </div>
 
+    <!-- 3. GANHO REAL POR PLANO (1 A 12 MESES) E POR QUANTIDADE DE CLIENTES -->
     <div class="card">
-      <h2>🗄️ Banco de Custos Operacionais (MongoDB Atlas — Editável)</h2>
+      <h2>💎 Ganho Real por Plano (1 a 12 Meses) &amp; por Quantidade de Clientes</h2>
+      <div class="sub" style="margin-bottom:12px;">Veja quanto entra em Reais para cada plano oficial e quantas vendas já pagam o gasto mensal de R$ 213,00.</div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Plano</th>
+              <th>Preço</th>
+              <th>Sai por Mês</th>
+              <th>Paga o Mês (R$ 213)</th>
+              <th>5 Clientes</th>
+              <th>10 Clientes</th>
+              <th>40 Clientes</th>
+              <th>100 Clientes</th>
+              <th>150 Clientes</th>
+              <th>300 Clientes</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPlanos"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. SIMULADOR SIMPLES (PLANO + CLIENTES) -->
+    <div class="card">
+      <h2>🎛️ Simulador Simples (Escolha o Plano e Quantos Clientes)</h2>
+      <div class="sim-row">
+        <div class="campo">
+          <label for="simPlanoValor">Plano Escolhido</label>
+          <select id="simPlanoValor" onchange="recalcularSimulador()">
+            <option value="25" selected>1 Mês Promocional — R$ 25,00</option>
+            <option value="30">1 Mês Completo — R$ 30,00</option>
+            <option value="45">1 Mês Casa (2 Telas) — R$ 45,00</option>
+            <option value="50">2 Meses (Bimestral) — R$ 50,00</option>
+            <option value="70">3 Meses (Trimestral) — R$ 70,00</option>
+            <option value="90">4 Meses (1 Mês Grátis) — R$ 90,00</option>
+            <option value="130">6 Meses (Semestral) — R$ 130,00</option>
+            <option value="160">8 Meses (Especial) — R$ 160,00</option>
+            <option value="220">12 Meses (1 Ano) — R$ 220,00</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="simClientes">Quantidade de Clientes</label>
+          <input type="number" id="simClientes" value="60" min="1" max="5000" oninput="recalcularSimulador()">
+        </div>
+        <div class="campo">
+          <label for="simNuvem">Gasto com Nuvem</label>
+          <select id="simNuvem" onchange="recalcularSimulador()">
+            <option value="0">Plano Grátis (até 40 pessoas juntas) — R$ 0,00</option>
+            <option value="67" selected>Nuvem Destravada (até 150 clientes) — R$ 67,00</option>
+            <option value="123">Nuvem + Banco Expandido (até 300 clientes) — R$ 123,00</option>
+            <option value="223">Nuvem Profissional (500+ clientes) — R$ 223,00</option>
+          </select>
+        </div>
+      </div>
+      <div class="destaque-sim" id="boxSimResultado">Calculando...</div>
+    </div>
+
+    <!-- 5. SEUS CUSTOS MENSAIS NO BANCO (EDITÁVEL) -->
+    <div class="card">
+      <h2>🗄️ Seus Custos Mensais no Banco (Reais do Brasil — Editável)</h2>
       <div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
               <th>Item</th>
               <th>Categoria</th>
-              <th>Tipo</th>
-              <th>Atual Hoje (R$)</th>
-              <th>Meta Escala (R$)</th>
+              <th>Gasto Hoje (R$)</th>
+              <th>Na Escala (R$)</th>
               <th>Ação</th>
             </tr>
           </thead>
@@ -178,48 +218,41 @@
       <div class="sim-row">
         <div class="campo"><label for="novoNome">Descrição</label><input type="text" id="novoNome" placeholder="Ex: Reserva Imposto MEI"></div>
         <div class="campo"><label for="novaCat">Categoria</label><input type="text" id="novaCat" value="Operacional"></div>
-        <div class="campo">
-          <label for="novoTipo">Tipo</label>
-          <select id="novoTipo">
-            <option value="FIXO">Fixo Mensal</option>
-            <option value="VARIAVEL_CLIENTE">Por Cliente Ativo</option>
-          </select>
-        </div>
-        <div class="campo"><label for="novoValAtual">Atual (R$)</label><input type="number" id="novoValAtual" class="inp-num" value="0" min="0" step="1"></div>
-        <div class="campo"><label for="novoValEscala">Escala (R$)</label><input type="number" id="novoValEscala" class="inp-num" value="0" min="0" step="1"></div>
-        <button type="button" class="btn btn-verde" onclick="adicionarCusto()">Salvar no MongoDB</button>
+        <div class="campo"><label for="novoValAtual">Gasto Hoje (R$)</label><input type="number" id="novoValAtual" class="inp-num" value="0" min="0" step="1"></div>
+        <div class="campo"><label for="novoValEscala">Na Escala (R$)</label><input type="number" id="novoValEscala" class="inp-num" value="0" min="0" step="1"></div>
+        <button type="button" class="btn btn-verde" onclick="adicionarCusto()">Salvar no Banco</button>
       </div>
     </div>
   </div>
 
   <script>
     let DADOS_ATUAIS = null;
+
     function fmt(v) {
-      return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
+
     function esc(t) {
       return String(t || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
     }
 
     function recalcularSimulador() {
       const clientes = Math.max(1, Number(document.getElementById('simClientes').value || 0));
-      const ticket = Math.max(5, Number(document.getElementById('simTicket').value || 25));
-      const varCli = Math.max(0, Number(document.getElementById('simVarCliente').value || 0));
+      const valorPlano = Math.max(5, Number(document.getElementById('simPlanoValor').value || 25));
       const nuvem = Math.max(0, Number(document.getElementById('simNuvem').value || 0));
       const basePessoal = DADOS_ATUAIS
         ? DADOS_ATUAIS.custos.filter(c => c.tipo === 'FIXO' && c.categoria !== 'Infraestrutura Nuvem').reduce((s, c) => s + Number(c.valor_atual || 0), 0)
         : 213;
-      const fixoTotal = basePessoal + nuvem;
-      const receita = clientes * ticket;
-      const custoVar = clientes * varCli;
-      const lucro = receita - fixoTotal - custoVar;
-      const margem = Math.max(1, ticket - varCli);
-      const eq = Math.ceil(fixoTotal / margem);
+      const gastoTotal = basePessoal + nuvem;
+      const receita = clientes * valorPlano;
+      const lucro = receita - gastoTotal;
+      const eq = Math.ceil(gastoTotal / Math.max(1, valorPlano));
+
       document.getElementById('boxSimResultado').innerHTML = `
-        <div><div class="card-titulo">Receita Bruta</div><strong>${fmt(receita)}/mês</strong></div>
-        <div><div class="card-titulo">Fixo Total + Lista</div><strong>${fmt(fixoTotal + custoVar)}/mês</strong></div>
-        <div><div class="card-titulo">Equilíbrio</div><strong>${eq} clientes</strong></div>
-        <div><div class="card-titulo">Lucro Líquido</div><strong style="color:${lucro >= 0 ? '#10b981' : '#ef4444'}; font-size:1.15rem;">${fmt(lucro)}/mês</strong></div>
+        <div><div class="card-titulo">Faturamento Bruto</div><strong>${fmt(receita)}</strong></div>
+        <div><div class="card-titulo">Gasto Total (Fixo + Nuvem)</div><strong>${fmt(gastoTotal)}/mês</strong></div>
+        <div><div class="card-titulo">Vendas que Pagam Tudo</div><strong>${eq} vendas</strong></div>
+        <div><div class="card-titulo">Lucro Líquido no Bolso</div><strong style="color:${lucro >= 0 ? '#10b981' : '#ef4444'}; font-size:1.18rem;">${fmt(lucro)}</strong></div>
       `;
     }
 
@@ -229,44 +262,58 @@
       DADOS_ATUAIS = d;
 
       document.getElementById('valFixoAtual').textContent = fmt(d.custo_fixo_atual) + '/mês';
-      document.getElementById('detFixoEscala').textContent = `Com todos upgrades: ${fmt(d.custo_fixo_escala)}/mês`;
+      document.getElementById('detFixoEscala').textContent = `Com nuvem completa: ${fmt(d.custo_fixo_escala)}/mês`;
       document.getElementById('valEquilibrio').textContent = `${d.ponto_equilibrio_clientes} clientes`;
-      document.getElementById('detEquilibrio').textContent = `${fmt(d.ponto_equilibrio_receita)}/mês (ticket ${fmt(d.ticket_medio)})`;
+      document.getElementById('detEquilibrio').textContent = `${fmt(d.ponto_equilibrio_receita)}/mês (com plano de ${fmt(d.ticket_medio)})`;
       document.getElementById('valAtivos').textContent = String(d.assinantes_ativos || 0);
-      document.getElementById('detTestes').textContent = `Testes 2h ativos agora: ${d.testes_2h_ativos || 0}`;
+      document.getElementById('detTestes').textContent = `Testes de 2h ativos agora: ${d.testes_2h_ativos || 0}`;
       document.getElementById('valPagMes').textContent = fmt(d.receita_pagamentos_mes);
-      document.getElementById('detLucroAtual').textContent = `Recorrente ativos est.: ${fmt(d.receita_recorrente_est)}`;
+      document.getElementById('detLucroAtual').textContent = `Recorrente estimado: ${fmt(d.receita_recorrente_est)}/mês`;
 
-      const ativos = Number(d.assinantes_ativos || 0);
-      document.getElementById('boxMetas').innerHTML = (d.metas || []).map(m => {
-        const pct = Math.min(100, Math.round((ativos / Math.max(1, m.alvo_clientes)) * 100));
-        return `
-          <div class="fase-box">
-            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;">
-              <span>${esc(m.titulo)}</span>
-              <span>${ativos}/${m.alvo_clientes} (${pct}%)</span>
-            </div>
-            <div class="card-detalhe">${esc(m.descricao)}</div>
-            <div class="barra-bg"><div class="barra-fill" style="width:${pct}%"></div></div>
-          </div>
-        `;
-      }).join('');
+      const periodos = d.metas_periodos || [];
+      document.getElementById('gridMetasPeriodos').innerHTML = periodos.map(p => `
+        <div class="periodo-card">
+          <span class="periodo-tag">${p.meses} Meses</span>
+          <div style="font-weight:800; font-size:0.98rem;">Meta: ${p.clientes_meta} clientes</div>
+          <div class="card-detalhe" style="margin-top:0;">Nuvem: ${fmt(p.nuvem_mensal)} • Fixo Total: ${fmt(p.custo_fixo_mensal)}/mês</div>
+          <div style="font-size:0.84rem; color:#cbd5e1;">Lucro/mês: <strong>${fmt(p.lucro_mensal_min)} a ${fmt(p.lucro_mensal_max)}</strong></div>
+          <div class="periodo-lucro">Acumulado: ${fmt(p.lucro_acumulado_min)} a ${fmt(p.lucro_acumulado_max)}</div>
+          <div class="card-detalhe" style="margin-top:2px;">${esc(p.resumo)}</div>
+        </div>
+      `).join('');
 
-      document.getElementById('tbodyCenarios').innerHTML = (d.cenarios || []).map(c => `
+      document.getElementById('tbodyMetasPeriodos').innerHTML = periodos.map(p => `
         <tr>
-          <td><strong>${c.clientes}</strong></td>
-          <td>${fmt(c.receita_bruta)}</td>
-          <td>${fmt(c.nuvem_estimada)}</td>
-          <td style="color:#10b981; font-weight:700;">${fmt(c.lucro_lista_propria)}</td>
-          <td style="color:#38bdf8;">${fmt(c.lucro_lista_paga)}</td>
+          <td><strong>${esc(p.titulo)}</strong></td>
+          <td><strong>${p.clientes_meta} clientes</strong></td>
+          <td>${fmt(p.nuvem_mensal)}</td>
+          <td>${fmt(p.custo_fixo_mensal)}</td>
+          <td>${fmt(p.receita_mensal_min)} a ${fmt(p.receita_mensal_max)}</td>
+          <td style="color:#10b981; font-weight:700;">${fmt(p.lucro_mensal_min)} a ${fmt(p.lucro_mensal_max)}</td>
+          <td style="color:#38bdf8; font-weight:800;">${fmt(p.lucro_acumulado_min)} a ${fmt(p.lucro_acumulado_max)}</td>
+        </tr>
+      `).join('');
+
+      const planos = d.tabela_planos || [];
+      document.getElementById('tbodyPlanos').innerHTML = planos.map(pl => `
+        <tr>
+          <td><strong>${esc(pl.nome)}</strong></td>
+          <td><strong>${fmt(pl.valor_plano)}</strong></td>
+          <td>${fmt(pl.mensal_eq)}/mês</td>
+          <td style="color:#38bdf8; font-weight:700;">${pl.clientes_equilibrio_213} vendas</td>
+          <td>${fmt(pl.valor_plano * 5)}</td>
+          <td>${fmt(pl.valor_plano * 10)}</td>
+          <td>${fmt(pl.valor_plano * 40)}</td>
+          <td>${fmt(pl.valor_plano * 100)}</td>
+          <td>${fmt(pl.valor_plano * 150)}</td>
+          <td style="color:#10b981; font-weight:700;">${fmt(pl.valor_plano * 300)}</td>
         </tr>
       `).join('');
 
       document.getElementById('tbodyCustos').innerHTML = (d.custos || []).map(c => `
         <tr>
-          <td><strong>${esc(c.nome)}</strong><div class="card-detalhe">${esc(c.observacao)}</div></td>
+          <td class="wrap"><strong>${esc(c.nome)}</strong><div class="card-detalhe">${esc(c.observacao)}</div></td>
           <td>${esc(c.categoria)}</td>
-          <td>${c.tipo === 'VARIAVEL_CLIENTE' ? 'Por Cliente' : 'Fixo Mensal'}</td>
           <td><input type="number" class="inp-num" id="va_${esc(c.codigo)}" value="${Number(c.valor_atual || 0).toFixed(2)}" min="0" step="0.5"></td>
           <td><input type="number" class="inp-num" id="ve_${esc(c.codigo)}" value="${Number(c.valor_escala || 0).toFixed(2)}" min="0" step="0.5"></td>
           <td>
@@ -299,7 +346,7 @@
         body: JSON.stringify({
           nome,
           categoria: document.getElementById('novaCat').value.trim() || 'Operacional',
-          tipo: document.getElementById('novoTipo').value,
+          tipo: 'FIXO',
           valor_atual: Number(document.getElementById('novoValAtual').value || 0),
           valor_escala: Number(document.getElementById('novoValEscala').value || 0)
         })

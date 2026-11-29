@@ -2605,17 +2605,17 @@ CUSTOS_PADRAO_ECOSSISTEMA = [
         "valor_atual": 70.0,
         "valor_escala": 70.0,
         "fixo_sistema": True,
-        "observacao": "Informado por você (R$ 70,00/mês)"
+        "observacao": "Internet residencial fixa (R$ 70,00/mês)"
     },
     {
         "codigo": "CEL_MOVEL",
-        "nome": "Telefone Móvel (WhatsApp)",
+        "nome": "Telefone Móvel (Celular)",
         "categoria": "Fixo Pessoal",
         "tipo": "FIXO",
         "valor_atual": 43.0,
         "valor_escala": 43.0,
         "fixo_sistema": True,
-        "observacao": "Uso direto no aparelho celular (R$ 43,00/mês)"
+        "observacao": "Plano do aparelho celular (R$ 43,00/mês)"
     },
     {
         "codigo": "ANTIGRAVITY_PLUS",
@@ -2625,57 +2625,122 @@ CUSTOS_PADRAO_ECOSSISTEMA = [
         "valor_atual": 100.0,
         "valor_escala": 100.0,
         "fixo_sistema": True,
-        "observacao": "Criação/manutenção (zero custo de IA por mensagem dos clientes)"
+        "observacao": "Ferramenta de criação e manutenção (R$ 100,00/mês)"
     },
     {
         "codigo": "RENDER_WEB",
-        "nome": "Render Web Service",
+        "nome": "Servidor na Nuvem (Render)",
         "categoria": "Infraestrutura Nuvem",
         "tipo": "FIXO",
         "valor_atual": 0.0,
         "valor_escala": 39.0,
         "fixo_sistema": True,
-        "observacao": "Free hoje -> Starter US$ 7 (~R$ 39) sempre ligado + 8 threads"
+        "observacao": "Hoje no plano gratuito (até 40 pessoas juntas) -> Plano pago R$ 39,00/mês sempre ligado"
     },
     {
         "codigo": "CLOUDFLARE_PROXY",
-        "nome": "Cloudflare Workers Proxy",
+        "nome": "Ponte de Canais (Cloudflare)",
         "categoria": "Infraestrutura Nuvem",
         "tipo": "FIXO",
         "valor_atual": 0.0,
         "valor_escala": 28.0,
         "fixo_sistema": True,
-        "observacao": "Free 100k req/dia hoje -> Paid US$ 5 (~R$ 28) 10M req/mês"
+        "observacao": "Hoje no plano gratuito -> Plano pago R$ 28,00/mês para destravar acima de 40 pessoas"
     },
     {
         "codigo": "MONGO_ATLAS",
-        "nome": "MongoDB Atlas (Banco de Dados)",
+        "nome": "Banco de Dados (MongoDB Atlas)",
         "categoria": "Infraestrutura Nuvem",
         "tipo": "FIXO",
         "valor_atual": 0.0,
         "valor_escala": 56.0,
         "fixo_sistema": True,
-        "observacao": "M0 Free 512MB hoje -> Flex a partir de US$ 8-10 (~R$ 56)"
+        "observacao": "Hoje no plano gratuito -> Plano expandido R$ 56,00/mês para mais de 150 clientes"
+    },
+]
+
+TABELA_PLANOS_ESCALA = [
+    {"codigo": "1M_PROMO", "nome": "1 Mês Promocional", "valor_plano": 25.0, "meses": 1, "mensal_eq": 25.0, "clientes_equilibrio_213": 9},
+    {"codigo": "1M_COMPLETO", "nome": "1 Mês Completo", "valor_plano": 30.0, "meses": 1, "mensal_eq": 30.0, "clientes_equilibrio_213": 8},
+    {"codigo": "1M_DUAS_TELAS", "nome": "1 Mês Casa (2 Telas)", "valor_plano": 45.0, "meses": 1, "mensal_eq": 45.0, "clientes_equilibrio_213": 5},
+    {"codigo": "2M", "nome": "2 Meses (Bimestral)", "valor_plano": 50.0, "meses": 2, "mensal_eq": 25.0, "clientes_equilibrio_213": 5},
+    {"codigo": "3M", "nome": "3 Meses (Trimestral)", "valor_plano": 70.0, "meses": 3, "mensal_eq": 23.33, "clientes_equilibrio_213": 4},
+    {"codigo": "4M", "nome": "4 Meses (1 Mês Grátis)", "valor_plano": 90.0, "meses": 4, "mensal_eq": 22.50, "clientes_equilibrio_213": 3},
+    {"codigo": "6M", "nome": "6 Meses (Semestral)", "valor_plano": 130.0, "meses": 6, "mensal_eq": 21.67, "clientes_equilibrio_213": 2},
+    {"codigo": "8M", "nome": "8 Meses (Especial)", "valor_plano": 160.0, "piso_marcos": 150.0, "meses": 8, "mensal_eq": 20.0, "clientes_equilibrio_213": 2},
+    {"codigo": "12M", "nome": "12 Meses (1 Ano)", "valor_plano": 220.0, "piso_marcos": 200.0, "meses": 12, "mensal_eq": 18.33, "clientes_equilibrio_213": 1},
+]
+
+METAS_PERIODOS_ESCALA = [
+    {
+        "meses": 3,
+        "titulo": "3 Meses • Base Paga & Equilíbrio",
+        "clientes_meta": 25,
+        "nuvem_mensal": 0.0,
+        "custo_fixo_mensal": 213.0,
+        "receita_mensal_min": 625.0,
+        "receita_mensal_max": 750.0,
+        "lucro_mensal_min": 412.0,
+        "lucro_mensal_max": 537.0,
+        "lucro_acumulado_min": 861.0,
+        "lucro_acumulado_max": 1161.0,
+        "resumo": "Nuvem gratuita (R$ 0,00). Com 25 clientes ativos você já paga tudo e sobra caixa limpo.",
     },
     {
-        "codigo": "VPS_WHATSAPP",
-        "nome": "VPS WhatsApp 24h Sem PC",
-        "categoria": "Infraestrutura Nuvem",
-        "tipo": "FIXO",
-        "valor_atual": 0.0,
-        "valor_escala": 50.0,
-        "fixo_sistema": True,
-        "observacao": "Opcional para deixar WhatsApp automático ligado sem PC"
+        "meses": 6,
+        "titulo": "6 Meses • Quebrar o Teto de 40",
+        "clientes_meta": 60,
+        "nuvem_mensal": 67.0,
+        "custo_fixo_mensal": 280.0,
+        "receita_mensal_min": 1500.0,
+        "receita_mensal_max": 1800.0,
+        "lucro_mensal_min": 1220.0,
+        "lucro_mensal_max": 1520.0,
+        "lucro_acumulado_min": 3690.0,
+        "lucro_acumulado_max": 4740.0,
+        "resumo": "Ativa Servidor Render (R$ 39) + Ponte Cloudflare (R$ 28) com o próprio lucro.",
     },
     {
-        "codigo": "LISTA_PAGA_VIP",
-        "nome": "Lista Paga VIP (Fornecedor por Cliente)",
-        "categoria": "Lista & Conteúdo",
-        "tipo": "VARIAVEL_CLIENTE",
-        "valor_atual": 0.0,
-        "valor_escala": 7.0,
-        "fixo_sistema": True,
-        "observacao": "Custo unitário mensal por cliente VIP pago (edite com seu valor real)"
+        "meses": 12,
+        "titulo": "12 Meses (1 Ano) • Operação Sólida",
+        "clientes_meta": 150,
+        "nuvem_mensal": 123.0,
+        "custo_fixo_mensal": 336.0,
+        "receita_mensal_min": 3750.0,
+        "receita_mensal_max": 4500.0,
+        "lucro_mensal_min": 3414.0,
+        "lucro_mensal_max": 4164.0,
+        "lucro_acumulado_min": 18450.0,
+        "lucro_acumulado_max": 23100.0,
+        "resumo": "Inclui Banco MongoDB expandido (R$ 56). Renda mensal acima de R$ 3.400,00 líquidos.",
+    },
+    {
+        "meses": 15,
+        "titulo": "15 Meses • Expansão Acelerada",
+        "clientes_meta": 280,
+        "nuvem_mensal": 123.0,
+        "custo_fixo_mensal": 336.0,
+        "receita_mensal_min": 7000.0,
+        "receita_mensal_max": 8400.0,
+        "lucro_mensal_min": 6664.0,
+        "lucro_mensal_max": 8064.0,
+        "lucro_acumulado_min": 34200.0,
+        "lucro_acumulado_max": 42600.0,
+        "resumo": "Base recorrente forte e planos de 6 a 12 meses puxando caixa antecipado.",
+    },
+    {
+        "meses": 18,
+        "titulo": "18 Meses (1 Ano e Meio) • Escala Profissional",
+        "clientes_meta": 450,
+        "nuvem_mensal": 223.0,
+        "custo_fixo_mensal": 436.0,
+        "receita_mensal_min": 11250.0,
+        "receita_mensal_max": 13500.0,
+        "lucro_mensal_min": 10814.0,
+        "lucro_mensal_max": 13064.0,
+        "lucro_acumulado_min": 61500.0,
+        "lucro_acumulado_max": 76200.0,
+        "resumo": "Servidor 2 GB de memória + Cloudflare + Banco expandido suportando 450+ clientes.",
     },
 ]
 
@@ -2694,25 +2759,41 @@ METAS_ESCALA_PADRAO = [
         "titulo": "Fase 2 • Caixa para Destravar Teto de 40",
         "alvo_clientes": 40,
         "nuvem_extra": 67.0,
-        "descricao": "Separar R$ 67/mês do próprio lucro para Render Starter + Cloudflare Paid e quebrar o limite de 40 pessoas."
+        "descricao": "Separar R$ 67,00/mês do próprio lucro para Render + Cloudflare pagos e passar de 40 pessoas."
     },
     {
         "fase": 3,
         "codigo": "FASE_3",
-        "titulo": "Fase 3 • Operação 24h Independente de PC",
+        "titulo": "Fase 3 • Escala 150+ Clientes (12 Meses)",
         "alvo_clientes": 150,
-        "nuvem_extra": 173.0,
-        "descricao": "Adicionar MongoDB Flex + VPS para WhatsApp automático 24h (receita bruta R$ 3.750/mês a ticket R$ 25)."
+        "nuvem_extra": 123.0,
+        "descricao": "Adicionar Banco MongoDB expandido (R$ 56,00/mês) para suportar 150+ clientes com folga."
     },
     {
         "fase": 4,
         "codigo": "FASE_4",
-        "titulo": "Fase 4 • Escala Profissional (500+ Clientes)",
-        "alvo_clientes": 500,
-        "nuvem_extra": 394.0,
-        "descricao": "Render Standard 2GB RAM + Atlas Flex Teto + Workers + VPS (receita bruta R$ 12.500/mês)."
+        "titulo": "Fase 4 • Escala Profissional (450+ Clientes)",
+        "alvo_clientes": 450,
+        "nuvem_extra": 223.0,
+        "descricao": "Servidor 2 GB + Cloudflare + Banco expandido (faturamento acima de R$ 11.250,00/mês)."
     },
 ]
+
+
+def _eh_registro_teste_auditoria(doc):
+    """Identifica registros automáticos de auditoria para não inflar métricas financeiras reais."""
+    if not isinstance(doc, dict):
+        return False
+    tel = str(doc.get("telefone") or "").lower()
+    usr = str(doc.get("usuario") or "").lower()
+    cli = str(doc.get("cliente") or doc.get("nome") or "").strip()
+    if "iptv4-" in tel or "iptv2-" in tel or "iptv3-" in tel:
+        return True
+    if usr.startswith(("roberto", "esperto", "t2h_marina")):
+        return True
+    if cli in ("Roberto", "Esperto", "Marina") and tel.startswith("web_iptv"):
+        return True
+    return False
 
 
 def _garantir_seeds_escala():
@@ -2736,7 +2817,7 @@ def rota_painel_escala_custos():
 
 @app.route("/api/escala/resumo", methods=["GET"])
 def api_escala_resumo():
-    """Retorna custos do MongoDB Atlas, assinantes ativos reais, ponto de equilíbrio e projeções de escala."""
+    """Retorna custos do MongoDB Atlas, assinantes reais, tabela por planos e metas de 3 a 18 meses."""
     try:
         _garantir_seeds_escala()
         ticket_medio = max(5.0, float(request.args.get("ticket", 25.0)))
@@ -2762,7 +2843,9 @@ def api_escala_resumo():
         assinantes_ativos = 0
         testes_2h_ativos = 0
         if assinantes_col is not None:
-            for doc in assinantes_col.find({"status": "ATIVO"}, {"_id": 0, "expira_ts": 1, "tipo_plano": 1}):
+            for doc in assinantes_col.find({"status": "ATIVO"}, {"_id": 0, "expira_ts": 1, "tipo_plano": 1, "telefone": 1, "usuario": 1, "nome": 1}):
+                if _eh_registro_teste_auditoria(doc):
+                    continue
                 exp = int(doc.get("expira_ts") or 0)
                 if not exp or exp > agora_ms:
                     if doc.get("tipo_plano") == "TESTE_2H":
@@ -2773,7 +2856,9 @@ def api_escala_resumo():
         receita_pagamentos_mes = 0.0
         mes_prefixo = agora_brasilia().strftime("%Y-%m")
         if eventos_email_col is not None:
-            for ev in eventos_email_col.find({"tipo": "PAGAMENTO"}, {"_id": 0, "valor": 1, "data_dia": 1}):
+            for ev in eventos_email_col.find({"tipo": "PAGAMENTO"}, {"_id": 0, "valor": 1, "data_dia": 1, "telefone": 1, "cliente": 1}):
+                if _eh_registro_teste_auditoria(ev):
+                    continue
                 if str(ev.get("data_dia") or "").startswith(mes_prefixo):
                     receita_pagamentos_mes += float(ev.get("valor") or 0.0)
 
@@ -2785,12 +2870,12 @@ def api_escala_resumo():
         lucro_estimado_atual = round(receita_recorrente_est - custo_fixo_atual - (assinantes_ativos * custo_var_atual), 2)
 
         cenarios = []
-        for qtd in [9, 40, 100, 150, 250, 500, 1000]:
-            nuvem_ref = 0.0 if qtd <= 40 else (67.0 if qtd <= 120 else (173.0 if qtd <= 250 else 394.0))
-            base_fixa_ref = 213.0 + nuvem_ref
+        for qtd in [9, 25, 40, 60, 100, 150, 280, 450]:
+            nuvem_ref = 0.0 if qtd <= 40 else (67.0 if qtd <= 120 else (123.0 if qtd <= 300 else 223.0))
+            base_fixa_ref = custo_fixo_atual + nuvem_ref
             bruto = round(qtd * ticket_medio, 2)
             lucro_propria = round(bruto - base_fixa_ref, 2)
-            lucro_lista_paga = round(bruto - base_fixa_ref - (qtd * (custo_var_escala or 7.0)), 2)
+            lucro_lista_paga = round(bruto - base_fixa_ref - (qtd * (custo_var_escala or 0.0)), 2)
             cenarios.append({
                 "clientes": qtd,
                 "nuvem_estimada": nuvem_ref,
@@ -2817,6 +2902,8 @@ def api_escala_resumo():
             "lucro_estimado_atual": lucro_estimado_atual,
             "custos": custos,
             "metas": metas,
+            "tabela_planos": TABELA_PLANOS_ESCALA,
+            "metas_periodos": METAS_PERIODOS_ESCALA,
             "cenarios": cenarios,
         }), 200
     except Exception as e:
