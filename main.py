@@ -879,7 +879,7 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
         return baloes, notificacao
 
     # 6. Oscilação de Wi-Fi / internet lenta / buffering
-    if any(p in texto_ascii for p in ["travando", "engasgando", "oscilando", "carregando", "bolinha", "internet", "rede", "wifi", "wi-fi", "lenta", "rota", "dns"]):
+    if any(p in texto_ascii for p in ["travando", "engasgando", "oscilando", "carregando", "bolinha", "internet", "rede", "wifi", "wi-fi", "lenta", "rota"]):
         diag = obter_diagnostico_conexao_rapido()
         if not modo_auditoria:
             registrar_evento_email(
@@ -893,7 +893,10 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
                 f"(banco `{diag.get('mongo_ms', 0)} ms` | streams `{diag.get('stream_ms', 0)} ms`)!"
             )
             passo = (
-                "Agora vamos ajustar juntos a sua conexão aí para parar de engasgar: tente usar a rede *5G* (ou cabo de rede) e reiniciar o roteador e a TV por *30 segundos* fora da tomada."
+                "Para deixar a transmissão 100% lisa no seu aparelho, faça estes 3 ajustes rápidos:\n"
+                "1️⃣ *Conecte na rede 5G ou cabo de rede:* a rede 2.4G antiga sofre muita interferência de micro-ondas e vizinhos.\n"
+                "2️⃣ *Reinicie o roteador e a TV:* tire os dois da tomada por *30 segundos* para limpar a memória temporária de cache.\n"
+                "3️⃣ *Troque para canal HD 720p:* se estiver em canal Full HD/4K, mude para a versão HD normal que consome metade dos dados e não trava!"
             )
         else:
             cabecalho = f"Muito obrigado por avisar{virgula_nome}! Nosso Auditor técnico já detectou uma oscilação aqui na rota (`{diag.get('resumo', 'rota')}`)."
@@ -902,6 +905,67 @@ def diagnosticar_suporte_lucas(pnome, nome, telefone, mensagem, tipo_midia, text
             cabecalho,
             passo,
             "Me fala também: tá travando em todos os canais ou em um específico? E em qual aparelho você está usando?"
+        ]
+        return baloes, notificacao
+
+    # 6.1. Operadoras (Claro, Vivo, Tim, Oi) / Bloqueio em dia de jogo / DNS / IPv6
+    if any(p in texto_ascii for p in ["claro", "vivo", "tim", "oi", "net", "bloqueio", "operadora", "dia de jogo", "futebol", "dns", "ipv6"]):
+        registrar_evento_email(
+            "SUPORTE_TECNICO", nome, telefone, 0.0,
+            mensagem[:180],
+            "Orientação técnica sobre DNS Cloudflare 1.1.1.1 / Google 8.8.8.8 e desativação de IPv6 contra traffic shaping."
+        )
+        baloes = [
+            f"Excelente você ter me falado isso{virgula_nome}! Aqui é o Lucas, e isso é um detalhe técnico muito importante:",
+            (
+                "Em horários de pico e dias de futebol, operadoras como *Claro, Vivo e Oi* ativam filtros de rota (traffic shaping) no DNS padrão delas. "
+                "Mesmo com 300 ou 500 Mega contratados, o canal pode ficar carregando em círculo por causa desse filtro!\n\n"
+                "🛠️ *Como destravar na hora de forma definitiva:*\n"
+                "1️⃣ *Mude o DNS na sua TV ou TV Box:* vá nas configurações de rede (Wi-Fi), mude de Automático (DHCP) para *Manual/Estático* e coloque:\n"
+                "   • DNS Primário: `1.1.1.1` (Cloudflare Rápido)\n"
+                "   • DNS Secundário: `8.8.8.8` (Google)\n"
+                "2️⃣ *Desative o IPv6 no roteador ou na TV:* deixe apenas IPv4 ativo (o IPv6 de várias operadoras costuma dar timeout em transmissões ao vivo)."
+            ),
+            "Fazendo esse ajuste simples, a rota fica 100% liberada e o sinal corre limpo sem quedas!"
+        ]
+        return baloes, notificacao
+
+    # 6.2. Aplicativos de IPTV externos (TiviMate, XCIPTV, IPTV Smarters, SS IPTV, IBO Player) e ajuste de Buffer
+    if any(p in texto_ascii for p in ["tivimate", "xciptv", "smarters", "ibo", "ssiptv", "ss iptv", "smart iptv", "ottplayer", "buffer", "cache"]):
+        registrar_evento_email(
+            "SUPORTE_TECNICO", nome, telefone, 0.0,
+            mensagem[:180],
+            "Orientação técnica para ajuste de tamanho de Buffer/Cache em aplicativos de IPTV."
+        )
+        baloes = [
+            f"Show{virgula_nome}! Se você usa aplicativo instalado (*TiviMate, XCIPTV, Smarters Pro ou IBO*), anote esse macete de ouro:",
+            (
+                "1️⃣ Abra as *Configurações* (ou Settings) do seu aplicativo.\n"
+                "2️⃣ Procure por *Player / Reprodução / Avançado*.\n"
+                "3️⃣ Encontre a opção *Tamanho do Buffer (Cache)* e mude de 'Padrão / Pequeno' para *'3 Segundos'* ou *'5 Segundos (Grande)'*.\n\n"
+                "💡 *Por que isso resolve:* com o buffer de 3 a 5 segundos, o app guarda alguns segundos de transmissão na memória antes de exibir na tela. "
+                "Se o seu Wi-Fi der qualquer piscadinha momentânea, você nem percebe e o canal continua passando liso sem congelar!"
+            ),
+            "E lembre-se: nossa lista inteligente sempre atualizada fica em: https://agente-whatsapp-jonas.onrender.com/lista.m3u"
+        ]
+        return baloes, notificacao
+
+    # 6.3. Dúvidas sobre Resolução (4K vs Full HD vs HD) e Codecs (H.264 vs H.265/HEVC)
+    if any(p in texto_ascii for p in ["4k", "full hd", "fhd", "hevc", "h265", "h.265", "h264", "h.264", "qualidade", "codec", "pesado"]):
+        registrar_evento_email(
+            "SUPORTE_TECNICO", nome, telefone, 0.0,
+            mensagem[:180],
+            "Explicação técnica sobre compatibilidade H.264 vs H.265 e seleção de canais 720p para evitar gargalos."
+        )
+        baloes = [
+            f"Vou te explicar certinho como funciona a nossa transmissão{virgula_nome}!",
+            (
+                "Nossa grade tem canais em diferentes qualidades para atender qualquer tipo de aparelho e velocidade de internet:\n\n"
+                "• *Canais HD (720p / H.264):* São os mais leves e compatíveis com 100% dos aparelhos (Smart TVs antigas, TV Box baratas e celulares). Consomem apenas 3 a 5 Mega de internet e não travam nunca.\n"
+                "• *Canais Full HD (1080p):* Máxima nitidez em 60fps para esportes e filmes, recomendados para quem usa cabo de rede ou Wi-Fi 5G.\n"
+                "• *Canais 4K / H.265 (HEVC):* Exigem TV 4K moderna ou Fire Stick/Apple TV com processador capaz de decodificar HEVC sem esquentar.\n\n"
+                "Dica prática: para assistir no dia a dia com estabilidade blindada, a versão *HD 720p* é a campeã de fluidez!"
+            )
         ]
         return baloes, notificacao
 
@@ -1437,6 +1501,28 @@ def negociar_gerente_marcos(pnome, nome, telefone, mensagem, texto_sem_acento, l
                 "3️⃣ *Para Comércio (Rádio PRO / Loja) ou Economia Máxima:* *6 Meses por R$ 120,00*, *8 Meses por R$ 150,00* ou o *Anual de 12 Meses por R$ 200,00* no PIX à vista (sai a *R$ 16,67/mês* — R$ 160 de economia!)."
             ),
             "Qual dessas ideias faz mais sentido pra você hoje? Se precisar de uma condição ainda mais sob medida (como mais telas ou comércio), me fala quantos aparelhos você usa que já ajusto e deixo nossa supervisão a par!"
+        ]
+        return baloes, dados_extras
+
+    # Comparativo de mercado contra concorrentes baratos ou medo de travar/golpe
+    comparou_concorrente = any(p in texto_sem_acento for p in [
+        "concorrente", "outro lugar", "achei por 15", "achei por 10", "achei por 20",
+        "vi de 15", "vi de 10", "mais barato no outro", "golpe", "trava muito", "vai travar"
+    ])
+    if comparou_concorrente and not any(p in texto_sem_acento for p in ["pix", "chave"]):
+        _registrar_parecer_marcos("Cliente mencionou concorrência barata / receio de travamento.", 0.0)
+        baloes = [
+            f"Te entendo perfeitamente{virgula_nome}! Sou o *Marcos, gerente comercial*, e posso te falar com total transparência:",
+            (
+                "A internet está cheia de anúncios de listas a R$ 10 ou R$ 15, mas você provavelmente já sabe como funciona na prática:\n"
+                "❌ No domingo às 16h ou na quarta-feira em dia de jogo, o servidor pirata deles sobrecarrega e trava tudo.\n"
+                "❌ O cliente manda mensagem reclamando no WhatsApp e ninguém responde — não existe suporte técnico.\n\n"
+                "💎 *Por que a nossa Central é diferente:*\n"
+                "1️⃣ *Servidores em Nuvem com Proxy Cloudflare:* rota exclusiva que contorna traffic shaping de operadoras.\n"
+                "2️⃣ *Equipe Técnica Ativa 24h:* o *Lucas* monitora latência ao vivo e te ensina a ajustar sua TV.\n"
+                "3️⃣ *Economia Real na Ponta do Lápis:* no nosso plano de *4 Meses por R$ 90,00* (1 mês grátis, sai a *R$ 22,50/mês*) ou no *Anual por R$ 200,00* (sai a *R$ 16,67/mês*), você paga quase o preço da lista barata, mas com qualidade de ponta e paz de espírito!"
+            ),
+            "Quer começar pelo teste grátis de 2 horas ou prefere que eu libere a condição especial de R$ 85 nos 4 meses agora?"
         ]
         return baloes, dados_extras
 
@@ -2761,7 +2847,10 @@ def api_canais_vip_cinepro():
     agora_ms = int(datetime.utcnow().timestamp() * 1000)
     if int(doc.get("expira_ts") or 0) and agora_ms > int(doc.get("expira_ts")):
         return jsonify({"ok": False, "erro": "Acesso expirado. Renove pelo Chat Online ou WhatsApp!"}), 401
-    return jsonify({"ok": True, "canais": canais_vip}), 200
+    resp = jsonify({"ok": True, "canais": canais_vip, "total": len(canais_vip)})
+    resp.headers["Cache-Control"] = "public, max-age=180, stale-while-revalidate=600"
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp, 200
 
 
 @app.route("/lista.m3u", methods=["GET"])
