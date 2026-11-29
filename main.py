@@ -3674,10 +3674,6 @@ def _montar_extras_chat_web(baloes, novo_setor, extras):
             "expira_em": extras.get("expira_em", ""),
         }
 
-    if novo_setor in ["SETOR_4_JONAS_HUMANO", "PAGAMENTO_EM_ANALISE"] or extras.get("ignorado"):
-        dig_whats = "".join(c for c in WHATSAPP_HUMANO if c.isdigit())
-        resultado["link_humano"] = f"https://wa.me/55{dig_whats}?text=" + urllib.parse.quote("Olá! Vim pelo Atendimento Online 24h da Central CinePro.")
-
     return resultado
 
 
@@ -3730,13 +3726,13 @@ def _executar_turno_chat_web(sessao_id, nome, telefone_raw, mensagem_user, msg_e
         atendente = "Supervisão Humana"
         novo_setor = "SETOR_4_JONAS_HUMANO"
         baloes = [
-            "O atendimento automático geral está pausado momentaneamente, mas você pode falar direto com nossa equipe no WhatsApp pelo botão abaixo!"
+            "O atendimento automático geral está pausado momentaneamente, mas você pode continuar enviando sua dúvida aqui mesmo pelo nosso Chat Online 24h (ou digite *menu* para falar com a Camila, o Lucas ou o Gerente Marcos)."
         ]
     elif extras.get("aguardando_humano") or not baloes:
         atendente = "Supervisão Humana"
         novo_setor = "SETOR_4_JONAS_HUMANO"
         baloes = [
-            "Sua mensagem já está na fila prioritária da nossa supervisão humana! Você também pode chamar no WhatsApp abaixo ou digitar *menu* para voltar aos nossos atendentes."
+            "Sua mensagem já está na fila prioritária da nossa supervisão humana aqui mesmo pelo nosso Chat Online 24h (ou digite *menu* para falar com a Camila, o Lucas ou o Gerente Marcos)."
         ]
 
     if leads_col is not None:

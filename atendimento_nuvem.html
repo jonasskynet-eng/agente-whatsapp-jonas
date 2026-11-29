@@ -455,9 +455,6 @@
     </div>
     <div class="top-actions">
       <a href="/tv" target="_blank" class="btn-top tv">📺 <span class="hide-sm">CinePro TV & Rádios</span></a>
-      <a href="https://wa.me/5511966707293?text=Ol%C3%A1!%20Vim%20pelo%20Atendimento%20Online." target="_blank" rel="noopener noreferrer" class="btn-top zap">
-        💬 <span class="hide-sm">WhatsApp</span>
-      </a>
     </div>
   </header>
 
@@ -604,14 +601,7 @@
       }
 
       if (extras.link_humano) {
-        htmlExtras += `
-          <div class="rich-card" style="border-color:rgba(37,211,102,0.45);">
-            <h4>👤 Falar com a Supervisão</h4>
-            <div class="card-actions">
-              <a href="${escaparHtml(extras.link_humano)}" target="_blank" rel="noopener noreferrer" class="btn-card verde">💬 Chamar no WhatsApp</a>
-            </div>
-          </div>
-        `;
+        htmlExtras += '';
       }
 
       row.innerHTML = `
@@ -729,7 +719,7 @@
           await exibirRespostaBot(d);
         }
       } catch (e) {
-        adicionarMensagemTela('bot', 'Sistema', 'Sem conexão com o servidor no momento. Você pode chamar direto no WhatsApp pelo botão verde lá em cima.');
+        adicionarMensagemTela('bot', 'Sistema', 'Sem conexão com o servidor no momento. Aguarde alguns segundos e tente enviar novamente aqui no Chat Online 24h.');
       } finally {
         btn.disabled = false;
         inp.focus();

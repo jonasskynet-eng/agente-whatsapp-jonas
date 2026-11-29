@@ -325,7 +325,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                             <button type="button" id="btnLastChannel" onclick="fecharPopoversMenus(); voltarCanalAnterior()">↩️ Voltar ao Canal Anterior</button>
                             <button type="button" id="btnPiP" onclick="fecharPopoversMenus(); alternarPiP()">🪟 Janela Flutuante (PiP)</button>
                             <button type="button" id="btnShare" onclick="fecharPopoversMenus(); compartilharCanalAtual()">🔗 Compartilhar Canal</button>
-                            <a href="https://wa.me/5511966707293?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20os%20planos%20da%20Central%20CinePro%20TV." target="_blank" rel="noopener" id="btnVipZap" onclick="fecharPopoversMenus()" style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; font-size:12.5px; font-weight:600; color:#4ade80; text-decoration:none; width:100%;">💬 Atendimento no WhatsApp</a>
+                            <a href="/atendimento" target="_blank" rel="noopener" id="btnVipZap" onclick="fecharPopoversMenus()" style="display:none !important; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; font-size:12.5px; font-weight:600; color:#4ade80; text-decoration:none; width:100%;">🤖 Chat Online 24h</a>
                             <button type="button" onclick="fecharPopoversMenus(); abrirModoMosaico(2)">⊞ Modo Mosaico (2/4 Telas)</button>
                             <button type="button" id="btnSubtitles" onclick="fecharPopoversMenus(); alternarLegenda(event)">💬 <span id="subtitlesLabel">Legenda (CC)</span></button>
                             <button type="button" id="btnAudioOnly" onclick="fecharPopoversMenus(); alternarModoAudio()">📻 <span id="audioOnlyLabel">Modo Só Áudio</span></button>
@@ -1466,11 +1466,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
 
         async function acaoBotaoModoComercial() {
             if (!SERVIDOR_DOCKER_VIP && !VIP_NUVEM_ATIVO) {
-                window.open(
-                    'https://wa.me/5511966707293?text=Ol%C3%A1!%20Testei%20a%20Degusta%C3%A7%C3%A3o%20Gr%C3%A1tis%20da%20CinePro%20TV%20e%20quero%20liberar%20o%20acesso%20VIP%20Completo!',
-                    '_blank',
-                    'noopener'
-                );
+                window.open('/atendimento', '_blank', 'noopener');
                 return;
             }
             if (REQUER_CHAVE_VIP && !VIP_DESBLOQUEADO) {
@@ -3525,9 +3521,9 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
         <div id="nfRowsContainer" class="nf-rows"></div>
     </div>
 
-    <!-- BOTÃO FLUTUANTE DE WHATSAPP PARA VENDAS E SUPORTE VIP -->
-    <a href="https://wa.me/5511966707293?text=Ol%C3%A1!%20Gostaria%20de%20assinar%20o%20pacote%20VIP%20da%20CinePro%20TV." target="_blank" rel="noopener" class="floating-whatsapp" id="btnFloatingZap" title="Falar no WhatsApp (Assinatura VIP e Suporte)">
-        💬
+    <!-- BOTÃO FLUTUANTE OCULTO -->
+    <a href="/atendimento" target="_blank" rel="noopener" class="floating-whatsapp" id="btnFloatingZap" style="display:none !important;" title="Atendimento Online 24h">
+        🤖
     </a>
 
     <!-- SISTEMA OFICIAL DE TESTE DE 2 HORAS & LOGIN ASSINANTE 30 DIAS -->
@@ -3685,8 +3681,8 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
           Se quiser garantir o acesso completo por 30 dias (apenas R$ 30):
         </p>
         <div class="modal-teste-btns">
-          <a href="https://wa.me/5511966707293?text=Ol%C3%A1%2C%20estou%20no%20teste%20de%2015%20minutos%2C%20gostei%20e%20quero%20ativar%20o%20acesso%20mensal%20de%20R%24%2030!" target="_blank" rel="noopener" class="btn-modal-sim">
-            🔥 Gostei! Quero Ativar por R$ 30
+          <a href="/atendimento" target="_blank" rel="noopener" class="btn-modal-sim">
+            🔥 Gostei! Quero Ativar no Chat Online 24h
           </a>
           <button type="button" class="btn-modal-continuar" onclick="fecharModalSatisfacao()">
             Continuar Testando
@@ -3715,8 +3711,8 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
           </div>
         </div>
         <div class="modal-teste-btns">
-          <a href="https://wa.me/5511966707293?text=Ol%C3%A1%2C%20meu%20teste%20de%202%20horas%20acabou%20e%20quero%20ativar%20o%20acesso%20mensal%20de%20R%24%2030!" target="_blank" rel="noopener" class="btn-modal-sim" style="font-size:15px; padding:15px;">
-            💬 Liberar Acesso Mensal no WhatsApp (R$ 30)
+          <a href="/atendimento" target="_blank" rel="noopener" class="btn-modal-sim" style="font-size:15px; padding:15px;">
+            🤖 Liberar Acesso Mensal no Chat Online 24h
           </a>
         </div>
       </div>
