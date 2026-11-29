@@ -1942,17 +1942,18 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                     if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent.replace(/\s*\(\d+\)$/, '').trim();
                     const q = opt.value === 'all' ? (contagemCats.all || 0) : (contagemCats[opt.value] || 0);
                     opt.textContent = `${opt.dataset.baseLabel} (${q})`;
+                    if (opt.value === 'meus') {
+                        const mostrarMeus = q > 0;
+                        opt.hidden = !mostrarMeus;
+                        opt.style.display = mostrarMeus ? '' : 'none';
+                    }
                 });
                 selCat.value = catFiltro;
             }
             if (typeof atualizarContadoresPills === 'function') atualizarContadoresPills(contagemCats);
 
             if (catFiltro === 'recentes') {
-                const mapaAmbiente = new Map(canaisAmbiente.map(c => [c.id, c]));
-                canaisFiltradosCache = recentesIds.map(id => mapaAmbiente.get(id)).filter(Boolean).filter(c => {
-                    if (!termo) return true;
-                    return c.nome.toLowerCase().includes(termo) || c.numero_str.includes(termo) || (`#${c.numero_str}`).includes(termo);
-                });
+                canaisFiltradosCache = [];
             } else {
                 canaisFiltradosCache = canaisAmbiente.filter(c => {
                     // Filtro de Favoritos
