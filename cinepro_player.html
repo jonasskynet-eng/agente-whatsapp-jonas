@@ -1600,7 +1600,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
             const epgProxStr = `A seguir (${epg.proximaFaixa.split(' - ')[0]}): ${epg.proximoTitulo}`;
             if (EH_AMBIENTE_LOCAL) {
                 fetch(`/api/status_tv?canal_numero=${c.numero}&canal_nome=${encodeURIComponent(c.nome)}&epg_atual=${encodeURIComponent(epgAtualStr)}&epg_proximo=${encodeURIComponent(epgProxStr)}`).catch(() => {});
-            } else if (typeof CODIGO_CONTROLE_TV !== 'undefined' && CODIGO_CONTROLE_TV) {
+            } else if (typeof CODIGO_CONTROLE_TV !== 'undefined' && CODIGO_CONTROLE_TV && (controlePareadoNuvem || (remoteModal && remoteModal.classList.contains('open')))) {
                 fetch('/api/controle/status', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -2552,12 +2552,35 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
             if (e.target === modalShade) modalShade.classList.remove('open');
         });
 
-        // MODAL DO CONTROLE REMOTO POR CELULAR COM QR CODE (LOCAL E NUVEM)
+        // MODAL DO CONTROLE REMOTO POR CELULAR COM QR CODE (LOCAL E NUVEM SOB DEMANDA)
         const remoteModal = document.getElementById('remoteModal');
         const btnQrRemote = document.getElementById('btnQrRemote');
         let qrCodeInstancia = null;
         let controlePareadoNuvem = false;
-        let ultimoEnvioStatusTV = 0;
+        let controleEscutaTimer = null;
+        let controleJanelaEsperaAte = 0;
+        let controlePareadoAte = 0;
+        const CONTROLE_PARED_TTL_MS = 900000;
+        try {
+            const ateSalvo = parseInt(sessionStorage.getItem('cinepro_tv_pareado_ate') || '0', 10);
+            if (ateSalvo > Date.now()) {
+                controlePareadoNuvem = true;
+                controlePareadoAte = ateSalvo;
+            }
+        } catch (_) {}
+
+        function deveEscutarControleRemoto() {
+            if (EH_AMBIENTE_LOCAL) return true;
+            const agora = Date.now();
+            if (remoteModal && remoteModal.classList.contains('open')) return true;
+            if (agora < controleJanelaEsperaAte) return true;
+            if (controlePareadoNuvem && agora < controlePareadoAte) return true;
+            if (controlePareadoNuvem) {
+                controlePareadoNuvem = false;
+                try { sessionStorage.removeItem('cinepro_tv_pareado_ate'); } catch (_) {}
+            }
+            return false;
+        }
 
         function obterCodigoControleTV() {
             let cod = '';
@@ -2601,6 +2624,8 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
 
         btnQrRemote.addEventListener('click', async () => {
             remoteModal.classList.add('open');
+            controleJanelaEsperaAte = Date.now() + 90000;
+            iniciarEscutaControleSeNecessario();
             const badgeCod = document.getElementById('remoteCodigoBadge');
             if (badgeCod) badgeCod.textContent = CODIGO_CONTROLE_TV;
             if (!EH_AMBIENTE_LOCAL) enviarStatusAtualParaControle();
@@ -2642,9 +2667,15 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
             }
         });
 
-        document.getElementById('remoteModalDismiss').addEventListener('click', () => remoteModal.classList.remove('open'));
+        function fecharModalControleRemoto() {
+            remoteModal.classList.remove('open');
+            if (!EH_AMBIENTE_LOCAL && !controlePareadoNuvem) {
+                controleJanelaEsperaAte = Date.now() + 60000;
+            }
+        }
+        document.getElementById('remoteModalDismiss').addEventListener('click', fecharModalControleRemoto);
         remoteModal.addEventListener('click', (e) => {
-            if (e.target === remoteModal) remoteModal.classList.remove('open');
+            if (e.target === remoteModal) fecharModalControleRemoto();
         });
 
         document.getElementById('btnCopiarLinkRemote').addEventListener('click', () => {
@@ -2656,7 +2687,7 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
             });
         });
 
-        // ESCUTADOR EM TEMPO REAL DE COMANDOS DO CELULAR (PC LOCAL E SMART TV NA NUVEM)
+        // ESCUTADOR SOB DEMANDA DE COMANDOS DO CELULAR (PC LOCAL E SMART TV NA NUVEM)
         async function ouvirComandosRemotos() {
             if (document.hidden) return;
             try {
@@ -2670,13 +2701,23 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                     }
                     return;
                 }
+                if (!deveEscutarControleRemoto()) return;
                 const resp = await fetch(`/api/controle/ouvir?tv=${encodeURIComponent(CODIGO_CONTROLE_TV)}`);
                 if (resp.ok) {
                     const data = await resp.json();
                     const cmds = Array.isArray(data.comandos) ? data.comandos : [];
-                    if (data.pareado && !controlePareadoNuvem) {
+                    if (data.pareado || cmds.length > 0) {
+                        const acabouDeParear = !controlePareadoNuvem;
                         controlePareadoNuvem = true;
-                        enviarStatusAtualParaControle();
+                        if (acabouDeParear || cmds.length > 0) {
+                            controlePareadoAte = Date.now() + CONTROLE_PARED_TTL_MS;
+                            try { sessionStorage.setItem('cinepro_tv_pareado_ate', String(controlePareadoAte)); } catch (_) {}
+                        }
+                        if (acabouDeParear) enviarStatusAtualParaControle();
+                    } else if (controlePareadoNuvem) {
+                        controlePareadoNuvem = false;
+                        controlePareadoAte = 0;
+                        try { sessionStorage.removeItem('cinepro_tv_pareado_ate'); } catch (_) {}
                     }
                     if (cmds.length > 0 && remoteModal.classList.contains('open')) {
                         remoteModal.classList.remove('open');
@@ -2688,13 +2729,30 @@ header{background:linear-gradient(180deg,rgba(0,0,0,0.96) 0%,rgba(20,20,20,0.92)
                 }
             } catch (err) {}
         }
-        (function agendarLoopControleRemoto() {
-            const intervalo = EH_AMBIENTE_LOCAL ? 350 : ((remoteModal.classList.contains('open') || controlePareadoNuvem) ? 900 : 2500);
-            setTimeout(async () => {
+        function agendarLoopControleRemoto() {
+            if (!deveEscutarControleRemoto()) {
+                controleEscutaTimer = null;
+                return;
+            }
+            if (document.hidden && !EH_AMBIENTE_LOCAL) {
+                controleEscutaTimer = null;
+                return;
+            }
+            const intervalo = EH_AMBIENTE_LOCAL ? 350 : ((remoteModal.classList.contains('open') || controlePareadoNuvem) ? 1100 : 2500);
+            controleEscutaTimer = setTimeout(async () => {
+                controleEscutaTimer = null;
                 await ouvirComandosRemotos();
                 agendarLoopControleRemoto();
             }, intervalo);
-        })();
+        }
+        function iniciarEscutaControleSeNecessario() {
+            if (controleEscutaTimer !== null) return;
+            if (deveEscutarControleRemoto()) agendarLoopControleRemoto();
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) iniciarEscutaControleSeNecessario();
+        });
+        iniciarEscutaControleSeNecessario();
 
         function executarComandoRemoto(cmd, val) {
             switch (cmd) {

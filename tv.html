@@ -86,12 +86,24 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
   var timerDigitos = null;
   var timerOsd = null;
   var codigoTv = '';
+  var controlePareadoNuvem = false;
+  var controleJanelaAte = 0;
+  var controlePareadoAte = 0;
+  var timerControleNuvem = null;
+  var canalAtualObj = null;
 
   try { codigoTv = (sessionStorage.getItem('cinepro_tv_code') || '').replace(/[^A-Z0-9_-]/g, ''); } catch (e) {}
   if (!codigoTv) {
     codigoTv = String(Math.floor(100000 + Math.random() * 900000));
     try { sessionStorage.setItem('cinepro_tv_code', codigoTv); } catch (e) {}
   }
+  try {
+    var ateSalvoTv = parseInt(sessionStorage.getItem('cinepro_tv_pareado_ate') || '0', 10);
+    if (ateSalvoTv > new Date().getTime()) {
+      controlePareadoNuvem = true;
+      controlePareadoAte = ateSalvoTv;
+    }
+  } catch (e) {}
 
   var videoEl = document.getElementById('tvVideo');
   var painelEl = document.getElementById('painelTv');
@@ -103,7 +115,14 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
   var avisoSomEl = document.getElementById('avisoSom');
   var seloEl = document.getElementById('seloTvStatus');
   var rodapeCodEl = document.getElementById('rodapeCodControle');
-  if (rodapeCodEl) rodapeCodEl.textContent = 'Controle celular (/controle): Código ' + codigoTv;
+  if (rodapeCodEl) {
+    rodapeCodEl.textContent = 'Controle celular (/controle): Código ' + codigoTv;
+    rodapeCodEl.style.cursor = 'pointer';
+    rodapeCodEl.onclick = function () {
+      controleJanelaAte = new Date().getTime() + 90000;
+      iniciarControleNuvem();
+    };
+  }
 
   function lerParamUrl(nome) {
     var q = window.location.search || '';
@@ -191,6 +210,10 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
     painelAberto = !!abrir;
     painelEl.className = painelAberto ? '' : 'oculto';
     btnMenuEl.className = painelAberto ? '' : 'visivel';
+    if (painelAberto && !ehLocal) {
+      controleJanelaAte = new Date().getTime() + 90000;
+      iniciarControleNuvem();
+    }
   };
 
   window.ativarSomTv = function () {
@@ -236,17 +259,12 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
     var linkEscolhido = listaUrls[idx];
     var planoLabel = idx === 0 ? '' : ('Plano ' + String.fromCharCode(65 + idx));
     atualId = ch.id;
+    canalAtualObj = ch;
     mostrarOsdCanal(ch, planoLabel);
     renderizarLista();
 
-    if (!ehLocal) {
-      httpPostJson('./api/controle/status', {
-        tv: codigoTv,
-        canal_numero: ch.numero,
-        canal_nome: ch.nome,
-        epg_atual: ch.categoria || 'Ao Vivo',
-        epg_proximo: 'Modo TV Samsung Leve'
-      });
+    if (!ehLocal && (controlePareadoNuvem || painelAberto)) {
+      enviarStatusControleTv(ch);
     }
 
     var streamUrl = resolverUrlStreamLeve(ch, linkEscolhido);
@@ -484,16 +502,70 @@ html,body{width:100%;height:100%;background:#000;color:#fff;overflow:hidden;}
     }
   }
 
+  function enviarStatusControleTv(ch) {
+    var alvo = ch || canalAtualObj;
+    if (ehLocal || !alvo) return;
+    httpPostJson('./api/controle/status', {
+      tv: codigoTv,
+      canal_numero: alvo.numero,
+      canal_nome: alvo.nome,
+      epg_atual: alvo.categoria || 'Ao Vivo',
+      epg_proximo: 'Modo TV Samsung Leve'
+    });
+  }
+
+  function deveEscutarControleTv() {
+    if (ehLocal) return false;
+    var agora = new Date().getTime();
+    if (painelAberto) return true;
+    if (agora < controleJanelaAte) return true;
+    if (controlePareadoNuvem && agora < controlePareadoAte) return true;
+    if (controlePareadoNuvem) {
+      controlePareadoNuvem = false;
+      try { sessionStorage.removeItem('cinepro_tv_pareado_ate'); } catch (e) {}
+    }
+    return false;
+  }
+
+  function agendarControleNuvem() {
+    if (!deveEscutarControleTv()) {
+      timerControleNuvem = null;
+      return;
+    }
+    var intervalo = controlePareadoNuvem ? 1500 : 4000;
+    timerControleNuvem = setTimeout(function () {
+      timerControleNuvem = null;
+      if (!deveEscutarControleTv()) return;
+      httpGetJson('./api/controle/ouvir?tv=' + encodeURIComponent(codigoTv), function (err, d) {
+        if (!err && d) {
+          var cmds = d.comandos || [];
+          if (d.pareado || cmds.length) {
+            var acabouDeParear = !controlePareadoNuvem;
+            controlePareadoNuvem = true;
+            if (acabouDeParear || cmds.length) {
+              controlePareadoAte = new Date().getTime() + 900000;
+              try { sessionStorage.setItem('cinepro_tv_pareado_ate', String(controlePareadoAte)); } catch (e) {}
+            }
+            if (acabouDeParear) enviarStatusControleTv(canalAtualObj);
+          } else if (controlePareadoNuvem) {
+            controlePareadoNuvem = false;
+            controlePareadoAte = 0;
+            try { sessionStorage.removeItem('cinepro_tv_pareado_ate'); } catch (e) {}
+          }
+          for (var i = 0; i < cmds.length; i++) {
+            executarComandoControle(cmds[i].cmd, cmds[i].val);
+          }
+        }
+        agendarControleNuvem();
+      });
+    }, intervalo);
+  }
+
   function iniciarControleNuvem() {
     if (ehLocal) return;
-    setInterval(function () {
-      httpGetJson('./api/controle/ouvir?tv=' + encodeURIComponent(codigoTv), function (err, d) {
-        if (err || !d || !d.comandos) return;
-        for (var i = 0; i < d.comandos.length; i++) {
-          executarComandoControle(d.comandos[i].cmd, d.comandos[i].val);
-        }
-      });
-    }, 1800);
+    if (!controleJanelaAte) controleJanelaAte = new Date().getTime() + 90000;
+    if (timerControleNuvem !== null) return;
+    agendarControleNuvem();
   }
 
   document.addEventListener('keydown', function (e) {
